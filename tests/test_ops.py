@@ -8,7 +8,7 @@ import pydantic
 import pytest
 
 from datacook.engine import default_ops, parser
-from datacook.engine.ops import OpError, OpRecord, base, code, combine, rows
+from datacook.engine.ops import OpError, OpRecord, base, code, combine, rows, timeseries
 from tests import op_cases_text_time
 from tests.op_cases import CASES
 
@@ -363,3 +363,49 @@ def test_column_fields_have_widget_hints() -> None:
     schema = combine.Merge.Params.model_json_schema()["properties"]
     assert schema["right_on"]["widget"] == "columns"
     assert schema["right_on"]["input"] == 1
+
+
+def _agg_frame(kind: str) -> pd.DataFrame:
+    if kind == "groupby":
+        return pd.DataFrame({"g": ["a", "a", "b"], "v": [1, 2, 3]}).convert_dtypes(
+            dtype_backend="pyarrow"
+        )
+    return pd.DataFrame({
+        "t": pd.to_datetime(["2020-01-01 00:00", "2020-01-01 00:00", "2020-01-01 00:02"]),
+        "v": [1, 2, 3],
+    }).convert_dtypes(dtype_backend="pyarrow")
+
+
+def _agg_op(kind: str, name: str):
+    aggregations = [{"column": "v", "func": "sum", "name": name}]
+    if kind == "groupby":
+        return combine.GroupByAggregate, {"by": ["g"], "aggregations": aggregations}
+    return timeseries.Resample, {
+        "time_column": "t",
+        "rule": "1min",
+        "aggregations": aggregations,
+    }
+
+
+@pytest.mark.parametrize("kind", ["groupby", "resample"])
+@pytest.mark.parametrize("name", ["class", "from", "func", "self", "engine", "engine_kwargs"])
+def test_aggregation_result_name_survives_agg(kind: str, name: str) -> None:
+    """A result name that is a keyword or an `.agg()` parameter stays a column.
+
+    `class` used to be written as a bare keyword, so the script did not compile.
+    `func`, `engine`, `engine_kwargs` and `self` were passed into `.agg()` and pandas
+    read them as its own arguments.
+    """
+    data = _agg_frame(kind)
+    op, kwargs = _agg_op(kind, name)
+    params = op.Params(**kwargs)
+    text = op.to_code(params, ["df"], "df")
+    compile(text, "<script>", "exec")
+    namespace = {"pd": pd, "df": data.copy()}
+    exec(text, namespace)
+    expected = op.apply(params, data)
+    pd.testing.assert_frame_equal(namespace["df"], expected)
+    assert name in expected.columns
+    assert data.equals(_agg_frame(kind))
+    parsed = parser.parse(text, default_ops(), inputs=["df"])
+    assert parsed.records == [op.record(**kwargs)]
