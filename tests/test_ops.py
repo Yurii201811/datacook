@@ -409,3 +409,33 @@ def test_aggregation_result_name_survives_agg(kind: str, name: str) -> None:
     assert data.equals(_agg_frame(kind))
     parsed = parser.parse(text, default_ops(), inputs=["df"])
     assert parsed.records == [op.record(**kwargs)]
+
+
+def test_groupby_collapsed_rename_stays_custom_code() -> None:
+    """Two aggregation outputs renamed onto one column are not one group-by op."""
+    text = (
+        'df = df.groupby(["g"], as_index=False)'
+        '.agg(a=("v", "sum"), b=("v", "mean"))'
+        '.rename(columns={"a": "b"})'
+    )
+    parsed = parser.parse(text, default_ops(), inputs=["df"])
+    assert parsed.records[0].op_id != "groupby_aggregate"
+
+
+def test_groupby_code_compiles_when_result_name_contains_rename() -> None:
+    """A long result name that contains `.rename(` must not be split mid-string."""
+    name = "x.rename(y" + "z" * 40
+    params = combine.GroupByAggregate.Params(
+        by=["g"],
+        aggregations=[combine.Aggregation(column="v", func="sum", name=name)],
+    )
+    text = combine.GroupByAggregate.to_code(params, ["df"], "df")
+    compile(text, "<script>", "exec")
+    data = pd.DataFrame({"g": ["a", "a", "b"], "v": [1, 2, 3]}).convert_dtypes(
+        dtype_backend="pyarrow"
+    )
+    namespace = {"pd": pd, "df": data.copy()}
+    exec(text, namespace)
+    expected = combine.GroupByAggregate.apply(params, data)
+    pd.testing.assert_frame_equal(namespace["df"], expected)
+    assert name in expected.columns

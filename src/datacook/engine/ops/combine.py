@@ -119,10 +119,16 @@ def peel_named_agg(value: ast.expr) -> tuple[ast.Call, dict[str, str]] | None:
 
 
 def result_rename(columns: object, named: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Apply a rename that only retitles aggregation outputs. None if it does more."""
+    """Apply a rename that only retitles aggregation outputs. None if it does more.
+
+    Two outputs that land on the same name are not one aggregation, so that returns None.
+    """
     if not _string_map(columns) or not set(columns) <= set(named):
         return None
-    return {columns.get(name, name): spec for name, spec in named.items()}
+    restored = {columns.get(name, name): spec for name, spec in named.items()}
+    if len(restored) != len(named):
+        return None
+    return restored
 
 
 def _string_map(value: object) -> TypeIs[dict[str, str]]:
@@ -285,12 +291,20 @@ class GroupByAggregate(base.Op):
         gb = base.format_call(
             f"{inputs[0]}.groupby", [base.literal(params.by)], cls._groupby_kwargs(params)
         )
-        agg = named_agg_code(cls._named(params), params.by, len(output) + len(gb) + 3)
-        line = f"{output} = {gb}{agg}"
+        call, rename = safe_named_agg(cls._named(params), params.by)
+        indent = len(output) + len(gb) + 3
+        if all(can_be_keyword(name) for name in call):
+            agg = base.format_call(".agg", [], call, indent)
+        else:
+            agg = f".agg(**{base.literal(call)})"
+        rename_code = f".rename(columns={base.literal(rename)})" if rename else ""
+        line = f"{output} = {gb}{agg}{rename_code}"
         if "\n" in line or len(line) <= base.LINE_LENGTH:
             return line
-        renamed = agg.replace(".rename(", "\n    .rename(")
-        return f"{output} = (\n    {gb}\n    {renamed}\n)"
+        parts = [gb, agg]
+        if rename_code:
+            parts.append(rename_code)
+        return f"{output} = (\n    " + "\n    ".join(parts) + "\n)"
 
     @classmethod
     def from_code(cls, stmt: ast.stmt, bound: Mapping[str, Any]) -> base.Match | None:  # noqa: PLR0911
