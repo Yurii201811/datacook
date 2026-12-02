@@ -411,6 +411,20 @@ def test_aggregation_result_name_survives_agg(kind: str, name: str) -> None:
     assert parsed.records == [op.record(**kwargs)]
 
 
+def test_groupby_shorthand_rename_stays_custom_code() -> None:
+    """`.agg(a="sum").rename(...)` is not a named pair, so it stays custom code."""
+    text = 'df = df.groupby(["g"], as_index=False).agg(a="sum").rename(columns={"a": "b"})'
+    parsed = parser.parse(text, default_ops(), inputs=["df"])
+    assert parsed.records[0].op_id != "groupby_aggregate"
+
+
+def test_groupby_rename_onto_group_key_stays_custom_code() -> None:
+    """Renaming an aggregation onto a group key is not the same frame as naming it that."""
+    text = 'df = df.groupby(["g"], as_index=False).agg(a=("v", "sum")).rename(columns={"a": "g"})'
+    parsed = parser.parse(text, default_ops(), inputs=["df"])
+    assert parsed.records[0].op_id != "groupby_aggregate"
+
+
 def test_groupby_collapsed_rename_stays_custom_code() -> None:
     """Two aggregation outputs renamed onto one column are not one group-by op."""
     text = (

@@ -345,7 +345,11 @@ class GroupByAggregate(base.Op):
             return None
         aggregations = []
         for name, spec in restored.items():
+            if not (isinstance(spec, tuple) and len(spec) == 2):  # noqa: PLR2004
+                return None
             column, func = spec
+            if not isinstance(column, str) or not isinstance(func, str):
+                return None
             default = f"{column}_{func}"
             aggregations.append(
                 Aggregation(column=column, func=func, name=None if name == default else name)
@@ -356,4 +360,6 @@ class GroupByAggregate(base.Op):
             dropna=gb_kwargs.get("dropna", True),
             sort=gb_kwargs.get("sort", True),
         )
-        return base.Match(params, (gb.func.value.id,), output)
+        # Only keep the match when regenerated code is the same statement. A rename onto a
+        # group key, or a shorthand `.agg(a="sum")`, must stay custom code.
+        return series.confirm(cls, params, (gb.func.value.id,), output, stmt)
