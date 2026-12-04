@@ -68,12 +68,19 @@ def _read_raw_preview(path: str, encoding: str | None) -> tuple[str, bool, int |
     had_error = False
     try:
         text = raw.decode(enc)
-    except UnicodeDecodeError, LookupError:
-        had_error = True
-        try:
+    except UnicodeDecodeError as exc:
+        if exc.reason == "unexpected end of data" and exc.end == len(raw) and exc.start > 0:
+            try:
+                text = raw[: exc.start].decode(enc)
+            except UnicodeDecodeError:
+                had_error = True
+                text = raw.decode(enc, errors="replace")
+        else:
+            had_error = True
             text = raw.decode(enc, errors="replace")
-        except LookupError:
-            text = raw.decode("utf-8", errors="replace")
+    except LookupError:
+        had_error = True
+        text = raw.decode("utf-8", errors="replace")
     lines = text.splitlines()[:RAW_PREVIEW_LINES]
     width = max(2, len(str(max(0, len(lines) - 1))))
     numbered = "\n".join(f"{i:>{width}} | {line}" for i, line in enumerate(lines))
@@ -105,6 +112,7 @@ class ReaderDialog(QtWidgets.QDialog):
         self._can_probe = op.id in PROBE_READERS
         self._is_text = op.id in TEXT_READERS
         self._detected_path: str | None = None
+        self._last_auto_sqlite_query: str | None = None
         self._raw_key: tuple[str, str | None] | None = None
         self._file_size: int | None = None
         self._probed_total_rows: int | None = None
@@ -278,6 +286,7 @@ class ReaderDialog(QtWidgets.QDialog):
         if not table:
             return
         query = f"SELECT * FROM {probe.quote_sql_ident(table)}"
+        self._last_auto_sqlite_query = query
         self.form.set_raw_value({"query": query})
         self._params = None
         if (params := self.form.get_value()) is not None:
@@ -291,6 +300,7 @@ class ReaderDialog(QtWidgets.QDialog):
         path = raw.get("path")
         if not isinstance(path, str) or not path or not pathlib.Path(path).is_file():
             return False
+        path_changed = path != self._detected_path
         self._detected_path = path
         self._probed_total_rows = None
         self._update_file_size(path)
@@ -326,7 +336,7 @@ class ReaderDialog(QtWidgets.QDialog):
             self.form.set_raw_value(updates)
             self._refresh_raw_preview(path, detected.encoding)
         elif self.op.id == "read_excel":
-            current_sheet = raw.get("sheet_name", 0)
+            current_sheet: str | int = 0 if path_changed else raw.get("sheet_name", 0)
             if not isinstance(current_sheet, (str, int)):
                 current_sheet = 0
             detected = probe.detect_excel(path, sheet_name=current_sheet)
@@ -367,7 +377,12 @@ class ReaderDialog(QtWidgets.QDialog):
                 finally:
                     self.table_selector.blockSignals(False)
                 self._table_row.setVisible(bool(detected.tables))
-            if detected.query and not str(raw.get("query") or "").strip():
+            current_query = str(raw.get("query") or "").strip()
+            if detected.query and (
+                not current_query
+                or (path_changed and current_query == self._last_auto_sqlite_query)
+            ):
+                self._last_auto_sqlite_query = detected.query
                 self.form.set_raw_value({"query": detected.query})
 
         if trigger_preview:
@@ -409,7 +424,10 @@ class ReaderDialog(QtWidgets.QDialog):
         if "nrows" not in self.op.Params.model_fields:
             return False
         if self.op.id == "read_json":
-            return bool(getattr(params, "lines", False))
+            return (
+                bool(getattr(params, "lines", False))
+                and getattr(params, "engine", None) != "pyarrow"
+            )
         if self.op.id == "read_csv":
             return (
                 getattr(params, "skipfooter", 0) == 0

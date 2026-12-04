@@ -120,6 +120,7 @@ class _PCAOptions(base.Params):
         title=N_("Replace selected columns"),
         description=N_("Drop the input columns and keep only the principal components."),
     )
+    random_state: int = Field(0, title=N_("Random seed (PCA)"))
 
 
 class _KMeansOptions(base.Params):
@@ -186,6 +187,7 @@ def _pca_kwargs(params: _PCAOptions) -> dict[str, Any]:
     kwargs: dict[str, Any] = {"n_components": params.n_components}
     if params.whiten:
         kwargs["whiten"] = True
+    kwargs["random_state"] = params.random_state
     return kwargs
 
 
@@ -354,8 +356,34 @@ def _parse_assign_dataframe_shell(  # noqa: PLR0911
     return output, var, dropped_cols, df_call.args[0], target_cols
 
 
+_TO_NUMPY_CALL = '.to_numpy(dtype="float64", copy=True)'
+
+
+def _as_float_array(frame: Frame, columns: Sequence[str]) -> Any:
+    """Writable `float64` 2D array (avoids Arrow object-boxing and CoW read-only crashes)."""
+    return frame[list(columns)].to_numpy(dtype="float64", copy=True)
+
+
 def _parse_subscript_cols(node: ast.expr) -> tuple[str, list[str]] | None:
-    """Parse `var[["a", "b"]]` -> `(var, ["a", "b"])`."""
+    """Parse `var[["a", "b"]].to_numpy(dtype="float64", copy=True)` -> `(var, ["a", "b"])`."""
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "to_numpy"
+        and not node.args
+        and len(node.keywords) == 2  # noqa: PLR2004
+    ):
+        kws = {kw.arg: kw.value for kw in node.keywords if kw.arg is not None}
+        if (
+            set(kws) == {"dtype", "copy"}
+            and isinstance(kws["dtype"], ast.Constant)
+            and kws["dtype"].value == "float64"
+            and isinstance(kws["copy"], ast.Constant)
+            and kws["copy"].value is True
+        ):
+            node = node.func.value
+        else:
+            return None
     if not (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name)):
         return None
     try:
@@ -522,7 +550,7 @@ class FitTransform(base.Op):
         _validate_numeric_input(frame, params.columns)
         estimator = _make_estimator(params.transformer, cls._estimator_kwargs(params))
         try:
-            values = estimator.fit_transform(frame[params.columns])
+            values = estimator.fit_transform(_as_float_array(frame, params.columns))
         except ValueError as e:
             raise base.OpError(str(e)) from e
         result = pd.DataFrame(values, columns=cls._targets(params), index=frame.index)
@@ -534,7 +562,10 @@ class FitTransform(base.Op):
         est = base.format_call(params.transformer, [], cls._estimator_kwargs(params))
         cols = base.literal(params.columns)
         return _assign_dataframe_code(
-            var, output, f"{est}.fit_transform({var}[{cols}])", cls._targets(params)
+            var,
+            output,
+            f"{est}.fit_transform({var}[{cols}]{_TO_NUMPY_CALL})",
+            cls._targets(params),
         )
 
     @classmethod
@@ -597,7 +628,7 @@ class PCA(base.Op):
                 f"min(rows, columns) ({max_components})"
             )
         estimator = _make_estimator("PCA", cls._estimator_kwargs(params))
-        values = estimator.fit_transform(frame[params.columns])
+        values = estimator.fit_transform(_as_float_array(frame, params.columns))
         pcs = pd.DataFrame(values, columns=cls._pc_columns(params.n_components), index=frame.index)
         base_frame = frame.drop(columns=params.columns) if params.replace else frame
         return base_frame.assign(**pcs)
@@ -610,7 +641,7 @@ class PCA(base.Op):
         return _assign_dataframe_code(
             var,
             output,
-            f"{est}.fit_transform({var}[{cols}])",
+            f"{est}.fit_transform({var}[{cols}]{_TO_NUMPY_CALL})",
             cls._pc_columns(params.n_components),
             drop_cols=params.columns if params.replace else None,
         )
@@ -621,7 +652,7 @@ class PCA(base.Op):
         if parsed is None:
             return None
         output, var, dropped_cols, est_name, est_kwargs, input_cols, target_cols = parsed
-        if est_name != "PCA" or not set(est_kwargs) <= {"n_components", "whiten"}:
+        if est_name != "PCA" or not set(est_kwargs) <= {"n_components", "whiten", "random_state"}:
             return None
         n_components = est_kwargs.get("n_components")
         if not isinstance(n_components, int) or target_cols != cls._pc_columns(n_components):
@@ -634,6 +665,7 @@ class PCA(base.Op):
             n_components=n_components,
             whiten=est_kwargs.get("whiten", False),
             replace=replace,
+            random_state=est_kwargs.get("random_state", 0),
         )
         return series.confirm(cls, params, [var], output, stmt)
 
@@ -680,7 +712,7 @@ class Cluster(base.Op):
                 f"n_clusters ({params.n_clusters}) cannot exceed row count ({len(frame)})"
             )
         estimator = _make_estimator(params.algorithm, cls._estimator_kwargs(params))
-        labels = estimator.fit_predict(frame[params.columns])
+        labels = estimator.fit_predict(_as_float_array(frame, params.columns))
         return frame.assign(**{params.name: labels})
 
     @classmethod
@@ -688,7 +720,9 @@ class Cluster(base.Op):
         var = inputs[0]
         est = base.format_call(params.algorithm, [], cls._estimator_kwargs(params))
         cols = base.literal(params.columns)
-        return _assign_column_code(var, output, params.name, f"{est}.fit_predict({var}[{cols}])")
+        return _assign_column_code(
+            var, output, params.name, f"{est}.fit_predict({var}[{cols}]{_TO_NUMPY_CALL})"
+        )
 
     @classmethod
     def from_code(cls, stmt: ast.stmt, bound: Mapping[str, Any]) -> base.Match | None:  # noqa: PLR0911
@@ -741,7 +775,7 @@ class ApplyModel(base.Op):
     extra = "sklearn"
 
     class Params(_KMeansOptions, _PCAOptions, _TransformerOptions, _ApplyModelBase):
-        random_state: int = Field(0, title=N_("Random seed (QuantileTransformer / KMeans)"))
+        random_state: int = Field(0, title=N_("Random seed (QuantileTransformer / PCA / KMeans)"))
 
         @model_validator(mode="after")
         def _check_range(self) -> Self:
@@ -782,11 +816,11 @@ class ApplyModel(base.Op):
             )
         estimator = _make_estimator(params.estimator, cls._estimator_kwargs(params))
         try:
-            model = estimator.fit(train[params.columns])
+            model = estimator.fit(_as_float_array(train, params.columns))
             if params.estimator == "KMeans":
-                labels = model.predict(target[params.columns])
+                labels = model.predict(_as_float_array(target, params.columns))
                 return target.assign(**{params.name: labels})
-            values = model.transform(target[params.columns])
+            values = model.transform(_as_float_array(target, params.columns))
         except ValueError as e:
             raise base.OpError(str(e)) from e
         if params.estimator == "PCA":
@@ -813,16 +847,19 @@ class ApplyModel(base.Op):
             model_var = _fresh_var("model", reserved)
         est = base.format_call(params.estimator, [], cls._estimator_kwargs(params))
         cols = base.literal(params.columns)
-        fit_line = f"{model_var} = {est}.fit({train_var}[{cols}])"
+        fit_line = f"{model_var} = {est}.fit({train_var}[{cols}]{_TO_NUMPY_CALL})"
         if params.estimator == "KMeans":
             apply_code = _assign_column_code(
-                target_var, output, params.name, f"{model_var}.predict({target_var}[{cols}])"
+                target_var,
+                output,
+                params.name,
+                f"{model_var}.predict({target_var}[{cols}]{_TO_NUMPY_CALL})",
             )
         elif params.estimator == "PCA":
             apply_code = _assign_dataframe_code(
                 target_var,
                 output,
-                f"{model_var}.transform({target_var}[{cols}])",
+                f"{model_var}.transform({target_var}[{cols}]{_TO_NUMPY_CALL})",
                 _pc_columns(params.n_components),
                 drop_cols=params.columns if params.replace else None,
             )
@@ -830,7 +867,7 @@ class ApplyModel(base.Op):
             apply_code = _assign_dataframe_code(
                 target_var,
                 output,
-                f"{model_var}.transform({target_var}[{cols}])",
+                f"{model_var}.transform({target_var}[{cols}]{_TO_NUMPY_CALL})",
                 _suffixed_columns(params.columns, params.suffix),
             )
         return f"{fit_line}\n{apply_code}"
@@ -926,7 +963,7 @@ class ApplyModel(base.Op):
         if target_cols != train_cols:
             return None
         if est_name == "PCA":
-            if not set(est_kwargs) <= {"n_components", "whiten"}:
+            if not set(est_kwargs) <= {"n_components", "whiten", "random_state"}:
                 return None
             n_components = est_kwargs.get("n_components")
             if not isinstance(n_components, int) or out_cols != _pc_columns(n_components):
@@ -940,6 +977,7 @@ class ApplyModel(base.Op):
                 "n_components": n_components,
                 "whiten": est_kwargs.get("whiten", False),
                 "replace": replace,
+                "random_state": est_kwargs.get("random_state", 0),
             })
             return output, target_var, params
         suffix = _extract_suffix(train_cols, out_cols)

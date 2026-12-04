@@ -43,8 +43,10 @@ class Job:
     node_ids: tuple[str, ...] = ()
     """Nodes this job computes (for "computing" badges)."""
     meta: dict[str, Any] = field(default_factory=dict)
+    _cancelled: bool = False
 
     def cancel(self) -> None:
+        self._cancelled = True
         if self.request is not None:
             self.request.cancel()
         if self.future is not None:
@@ -52,6 +54,8 @@ class Job:
 
     @property
     def cancelled(self) -> bool:
+        if self._cancelled:
+            return True
         if self.request is not None:
             return self.request.cancelled
         return self.future is not None and self.future.cancelled()
@@ -77,6 +81,11 @@ class JobRunner:
         self._closed = False
 
     # --- starting jobs -----------------------------------------------------------------
+    def _closed_job(self, slot: str) -> Job:
+        job = Job(slot)
+        job.cancel()
+        return job
+
     def request(
         self,
         slot: str,
@@ -85,6 +94,8 @@ class JobRunner:
     ) -> Job:
         """Materialise `node_id` for `slot` (cancels the slot's previous job)."""
         self.cancel(slot, notify=False)
+        if self._closed:
+            return self._closed_job(slot)
         job = Job(slot, request=self.session.request(node_id), node_ids=(node_id,))
         self._start(job, on_done)
         return job
@@ -100,6 +111,8 @@ class JobRunner:
     ) -> Job:
         """Preview a candidate op on committed parents for `slot`."""
         self.cancel(slot, notify=False)
+        if self._closed:
+            return self._closed_job(slot)
         req = self.session.request_evaluate(record, parents, head=head)
         ids = tuple(p if isinstance(p, str) else p.id for p in parents)
         job = Job(slot, request=req, node_ids=ids)
@@ -115,6 +128,8 @@ class JobRunner:
     ) -> Job:
         """Run `fn(*args)` on the view pool for `slot`; `on_done(future)` on the GUI thread."""
         self.cancel(slot, notify=False)
+        if self._closed:
+            return self._closed_job(slot)
         job = Job(slot, future=self.view_executor.submit(fn, *args))
         self._start(job, on_done)
         return job

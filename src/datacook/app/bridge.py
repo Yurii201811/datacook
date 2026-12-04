@@ -11,7 +11,9 @@ Signals carry tuples of node ids. Ids in `nodes_removed` may be unknown to a vie
 added and removed within one drain): ignore those.
 """
 
+import contextlib
 import logging
+import threading
 from typing import TYPE_CHECKING, Any
 
 from prettyqt.qt import QtCore
@@ -57,6 +59,8 @@ class SessionBridge(QtCore.QObject):
     def __init__(self, session: SessionLike, parent: QtCore.QObject | None = None):
         super().__init__(parent)
         self.session = session
+        self._lock = threading.Lock()
+        self._closed = False
         self._queue = EventQueue()
         self._wake.connect(self._drain, QtCore.Qt.ConnectionType.QueuedConnection)
         self._signals: dict[str, Any] = {
@@ -73,13 +77,23 @@ class SessionBridge(QtCore.QObject):
     # --- any thread --------------------------------------------------------------------
     def on_event(self, event: Event) -> None:
         """Engine callback (any thread)."""
-        if self._queue.put(event):
-            self._wake.emit()
+        with self._lock:
+            if self._closed:
+                return
+            wake = self._queue.put(event)
+        if wake:
+            with contextlib.suppress(RuntimeError):
+                self._wake.emit()
 
     def post(self, fn: Callable[..., Any], *args: Any) -> None:
         """Run `fn(*args)` on the GUI thread, after everything queued before (any thread)."""
-        if self._queue.put(Posted(fn, args)):
-            self._wake.emit()
+        with self._lock:
+            if self._closed:
+                return
+            wake = self._queue.put(Posted(fn, args))
+        if wake:
+            with contextlib.suppress(RuntimeError):
+                self._wake.emit()
 
     # --- GUI thread --------------------------------------------------------------------
     def flush(self) -> None:
@@ -90,12 +104,18 @@ class SessionBridge(QtCore.QObject):
         return len(self._queue)
 
     def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            self._queue.take()
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
 
     def _drain(self) -> None:
-        items = self._queue.take()
+        with self._lock:
+            if self._closed:
+                return
+            items = self._queue.take()
         if not items:
             return
         memory = False

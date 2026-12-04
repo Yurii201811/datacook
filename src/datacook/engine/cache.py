@@ -46,6 +46,11 @@ class FrameCache:
     def keys(self) -> list[str]:
         return list(self._entries)
 
+    def has(self, key: str, generation: int) -> bool:
+        """Check whether `(key, generation)` is cached without changing LRU recency."""
+        entry = self._entries.get(key)
+        return entry is not None and entry.generation == generation
+
     def get(self, key: str, generation: int) -> Frame | None:
         entry = self._entries.get(key)
         if entry is None or entry.generation != generation:
@@ -72,6 +77,9 @@ class FrameCache:
             if self._refs[address] == 0:
                 self._sizes[address] = size
                 self._used += size
+            elif size > self._sizes[address]:
+                self._used += size - self._sizes[address]
+                self._sizes[address] = size
             self._refs[address] += 1
         return self._evict(keep=key)
 

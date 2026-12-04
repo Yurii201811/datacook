@@ -26,6 +26,7 @@ import re
 import sqlite3
 from typing import Any, Literal
 import zipfile
+import zlib
 
 
 SAMPLE_BYTES = 65_536
@@ -60,6 +61,7 @@ _BOMS: tuple[tuple[bytes, str], ...] = (
 
 _EURO_DEC_RE = re.compile(r"^[+-]?\d+,\d+(?:[eE][+-]?\d+)?$")
 _EURO_DOT_THOUS_DEC_RE = re.compile(r"^[+-]?\d{1,3}(\.\d{3})+,\d+$")
+_EURO_DOT_THOUS_INT_RE = re.compile(r"^[+-]?\d{1,3}(\.\d{3})+$")
 _EURO_SPACE_THOUS_DEC_RE = re.compile(r"^[+-]?\d{1,3}( \d{3})+,\d+$")
 _DOT_DEC_RE = re.compile(r"^[+-]?\d+\.\d+(?:[eE][+-]?\d+)?$")
 _US_THOUS_RE = re.compile(r"^[+-]?\d{1,3}(,\d{3})+(?:\.\d+)?$")
@@ -192,17 +194,26 @@ def read_binary_sample(  # noqa: PLR0911
                 return fh.read(max_bytes), comp
         if comp == "zip":
             return _read_zip_prefix(file_path, max_bytes), comp
-    except OSError, EOFError, lzma.LZMAError, zipfile.BadZipFile, zstd.ZstdError:
+    except (
+        OSError,
+        EOFError,
+        zlib.error,
+        lzma.LZMAError,
+        zipfile.BadZipFile,
+        zstd.ZstdError,
+        RuntimeError,
+        NotImplementedError,
+    ):
         with file_path.open("rb") as fh:
             return fh.read(max_bytes), None
     return b"", None
 
 
-def _compression_param(path: pathlib.Path, detected: str | None) -> str:
-    """Return `"infer"` when pandas' extension inference matches, else the explicit codec."""
-    if detected is None:
-        return "infer"
+def _compression_param(path: pathlib.Path, detected: str | None) -> str | None:
+    """Return `"infer"` when extension inference matches, `None` if plain with compressed suffix."""
     inferred = _EXTENSION_COMPRESSION.get(path.suffix.lower())
+    if detected is None:
+        return None if inferred is not None else "infer"
     return "infer" if inferred == detected else detected
 
 
@@ -493,6 +504,11 @@ def _detect_skiprows(  # noqa: PLR0911
     if table_consistent < 0.85:  # noqa: PLR2004
         return None
     if all(c < mode_cols for _idx, c in preamble):
+        # Do not skip lines that appear to be a multiline quoted header record.
+        for phys_idx, _c in preamble:
+            line = raw_lines[phys_idx]
+            if line.count(quotechar) % 2 == 1:
+                return None
         return table[0][0]
     return None
 
@@ -509,11 +525,47 @@ def _detect_trailing_delimiter(rows: list[list[str]]) -> bool:
     return trailing >= 1 and trailing / len(data) >= 0.8  # noqa: PLR2004
 
 
-def _detect_skipinitialspace(raw_lines: list[str], sep: str, quotechar: str) -> bool:
+def _has_unquoted_space_before_quote(line: str, sep: str, quotechar: str) -> bool:
+    """True if `sep + ' ' + quotechar` occurs outside of an already-open quoted field."""
+    in_quote = False
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if in_quote:
+            if ch == quotechar:
+                if i + 1 < n and line[i + 1] == quotechar:
+                    i += 2
+                    continue
+                in_quote = False
+            i += 1
+            continue
+        if ch == sep and i + 2 < n and line[i + 1] == " " and line[i + 2] == quotechar:
+            return True
+        if ch == quotechar:
+            in_quote = True
+        i += 1
+    return False
+
+
+def _detect_skipinitialspace(
+    raw_lines: list[str],
+    sep: str,
+    quotechar: str,
+    *,
+    escapechar: str | None = None,
+    doublequote: bool = True,
+) -> bool:
     """Detect consistent single-space padding right after `sep` (e.g. `a, b, c`)."""
     if sep in (" ", r"\s+") or len(raw_lines) < 2:  # noqa: PLR2004
         return False
-    rows = _parse_csv_rows("\n".join(raw_lines[:SAMPLE_LINES]), sep, quotechar=quotechar)
+    rows = _parse_csv_rows(
+        "\n".join(raw_lines[:SAMPLE_LINES]),
+        sep,
+        quotechar=quotechar,
+        escapechar=escapechar,
+        doublequote=doublequote,
+    )
     if len(rows) < 2:  # noqa: PLR2004
         return False
     # Check both unquoted leading spaces and space-before-quote patterns in raw lines.
@@ -529,10 +581,11 @@ def _detect_skipinitialspace(raw_lines: list[str], sep: str, quotechar: str) -> 
     if after_sep_cells >= 2 and leading_space_cells / after_sep_cells >= 0.8:  # noqa: PLR2004
         return True
     # Space immediately before a quoted field (e.g. `1, "hello"`): csv.reader keeps the quote.
-    quoted_with_space = 0
-    for line in raw_lines[:SAMPLE_LINES]:
-        if f"{sep} {quotechar}" in line:
-            quoted_with_space += 1
+    quoted_with_space = sum(
+        1
+        for line in raw_lines[:SAMPLE_LINES]
+        if _has_unquoted_space_before_quote(line, sep, quotechar)
+    )
     return quoted_with_space >= 2  # noqa: PLR2004
 
 
@@ -545,6 +598,7 @@ def _detect_decimal(  # noqa: PLR0911
         return ".", None
     euro_dec = 0
     euro_dot_thous = 0
+    euro_dot_thous_ints = 0
     euro_space_thous = 0
     dot_dec = 0
     us_comma_thous = 0
@@ -570,10 +624,12 @@ def _detect_decimal(  # noqa: PLR0911
                 underscore_thous += 1
                 if "." in val:
                     dot_dec += 1
+            elif sep != "," and _EURO_DOT_THOUS_INT_RE.match(val):
+                euro_dot_thous_ints += 1
             elif _DOT_DEC_RE.match(val):
                 dot_dec += 1
     if sep != "," and euro_dec > 0 and euro_dec > dot_dec:
-        if euro_dot_thous > 0:
+        if euro_dot_thous > 0 or euro_dot_thous_ints > 0:
             return ",", "."
         if euro_space_thous > 0:
             return ",", " "
@@ -689,7 +745,9 @@ def detect_csv(path: str | pathlib.Path) -> CsvDetection:
                 skiprows = base_skip + extra_skip
                 active_lines = active_lines[extra_skip:]
 
-    skipinitialspace = _detect_skipinitialspace(active_lines, sep, quotechar)
+    skipinitialspace = _detect_skipinitialspace(
+        active_lines, sep, quotechar, escapechar=escapechar, doublequote=doublequote
+    )
     rows = _parse_csv_rows(
         "\n".join(active_lines[:SAMPLE_LINES]),
         sep,
@@ -726,12 +784,15 @@ def detect_csv(path: str | pathlib.Path) -> CsvDetection:
 # --- JSON probing ------------------------------------------------------------------------
 
 
-def _is_jsonl(text: str, suffix: str) -> bool:  # noqa: PLR0911
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+def _is_jsonl(text: str, suffix: str, *, truncated: bool = False) -> bool:  # noqa: PLR0911
+    raw_lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if truncated and len(raw_lines) >= 2 and not text.endswith(("\n", "\r")):  # noqa: PLR2004
+        raw_lines = raw_lines[:-1]
+    lines = raw_lines
     if not lines:
         return suffix in {".jsonl", ".ndjson"}
     if len(lines) == 1:
-        if suffix in {".jsonl", ".ndjson"}:
+        if suffix in {".jsonl", ".ndjson"} or truncated:
             try:
                 obj = json.loads(lines[0])
             except ValueError:
@@ -910,7 +971,7 @@ def detect_json(path: str | pathlib.Path) -> JsonDetection:
     encoding = detect_encoding(raw)
     text = _decode_sample(raw, encoding)
     suffix = _effective_suffix(file_path)
-    if _is_jsonl(text, suffix):
+    if _is_jsonl(text, suffix, truncated=len(raw) >= JSON_SAMPLE_BYTES):
         return JsonDetection(
             encoding=encoding,
             orient="records",
@@ -1025,7 +1086,26 @@ def _analyze_sheet_rows(rows: list[list[Any]]) -> tuple[int | None, int | None]:
             if 0 < start_pos <= 15:  # noqa: PLR2004
                 preamble = indexed[:start_pos]
                 table = indexed[start_pos:]
-                if len(table) >= 2 and all(w < mode_w for _i, _r, w in preamble):  # noqa: PLR2004
+                # Keep a single-row header with one blank cell (e.g. pandas default to_excel index).
+                is_sparse_header = False
+                if len(preamble) == 1:
+                    p_idx, p_row, p_w = preamble[0]
+                    p_cells = [v for v in p_row if not _cell_is_empty(v)]
+                    adjacent = table[0][0] == p_idx + 1
+                    has_leading_blank = bool(p_row) and _cell_is_empty(p_row[0])
+                    if (
+                        adjacent
+                        and p_w >= mode_w - 1
+                        and (p_w >= 2 or has_leading_blank)  # noqa: PLR2004
+                        and p_cells
+                        and not any(_cell_is_data_value(v) for v in p_cells)
+                    ):
+                        is_sparse_header = True
+                if (
+                    not is_sparse_header
+                    and len(table) >= 2  # noqa: PLR2004
+                    and all(w < mode_w for _i, _r, w in preamble)
+                ):
                     skiprows = table[0][0]
                     first_row_idx, first_row, _ = table[0]
                     indexed = table
@@ -1079,8 +1159,11 @@ def detect_excel(  # noqa: PLR0911
             finally:
                 wb.close()
             skiprows, header = _analyze_sheet_rows(rows)
-            resolved_sheet = (
-                sheet_name if sheet_name in names or isinstance(sheet_name, int) else names[0]
+            resolved_sheet: str | int = (
+                sheet_name
+                if (isinstance(sheet_name, str) and sheet_name in names)
+                or (isinstance(sheet_name, int) and 0 <= sheet_name < len(names))
+                else 0
             )
             return ExcelDetection(
                 sheet_names=names,

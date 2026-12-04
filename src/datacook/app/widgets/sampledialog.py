@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from cutepandas.pandaswidgets import DataFrameViewer
-from prettyqt.qt import QtWidgets
+from prettyqt.qt import QtCore, QtWidgets
 
 from datacook.app import style
 from datacook.engine import Cancelled, OpRecord
@@ -32,6 +32,9 @@ class SampleDatasetDialog(QtWidgets.QDialog):
         self._catalog: tuple[VegaDatasetInfo, ...] = vega_catalog()
         self._visible: list[VegaDatasetInfo] = []
         self._previewed: tuple[str, str] | None = None
+        self._preview_timer = QtCore.QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.timeout.connect(self._trigger_preview)
         self.setObjectName("sample-dataset-dialog")
         self.setWindowTitle(str(_("Open sample dataset")))
         self.resize(980, 620)
@@ -130,7 +133,7 @@ class SampleDatasetDialog(QtWidgets.QDialog):
         self.offline_only.toggled.connect(self._populate)
         self.table.currentCellChanged.connect(self._on_selection_changed)
         self.table.cellDoubleClicked.connect(lambda _r, _c: self.accept())
-        self.backend_combo.currentIndexChanged.connect(self._trigger_preview)
+        self.backend_combo.currentIndexChanged.connect(self._schedule_preview)
         self.finished.connect(self.stop)
 
         self._populate()
@@ -197,6 +200,7 @@ class SampleDatasetDialog(QtWidgets.QDialog):
         if ok_button is not None:
             ok_button.setEnabled(info is not None)
         if info is None:
+            self._preview_timer.stop()
             self.description_label.clear()
             self.viewer.holder.set_df(None)
             self.status.clear()
@@ -209,7 +213,20 @@ class SampleDatasetDialog(QtWidgets.QDialog):
             self.description_label.setText(str(_("Bundled local sample dataset.")))
         else:
             self.description_label.setText(str(_("Online sample dataset (fetched on demand).")))
-        self._trigger_preview()
+        self._schedule_preview()
+
+    def _schedule_preview(self) -> None:
+        info = self.selected_info()
+        if info is None:
+            return
+        delay = self.app.state.settings.preview_debounce_ms
+        if not info.is_local:
+            delay = max(delay, 250)
+        if delay <= 0:
+            self._preview_timer.stop()
+            self._trigger_preview()
+        else:
+            self._preview_timer.start(delay)
 
     def _trigger_preview(self) -> None:
         rec = self.record()
@@ -249,6 +266,7 @@ class SampleDatasetDialog(QtWidgets.QDialog):
 
     def stop(self, _result: int = 0) -> None:
         """Cancel a running preview and drop the shown head."""
+        self._preview_timer.stop()
         self.app.jobs.cancel(SLOT)
         self.viewer.holder.set_df(None)
 

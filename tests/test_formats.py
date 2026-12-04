@@ -198,6 +198,11 @@ def test_reader_code_roundtrip(session: Session) -> None:
             dtype={"a": "string"},
             precise_float=True,
             encoding_errors="replace",
+        ),
+        sources.ReadJson.record(
+            path="x.json",
+            orient="records",
+            lines=True,
             engine="pyarrow",
         ),
         sources.ReadJson.record(path="x.json", orient="values"),
@@ -208,7 +213,6 @@ def test_reader_code_roundtrip(session: Session) -> None:
             skiprows=2,
             usecols="A:C",
             nrows=50,
-            skipfooter=1,
             na_values=["-"],
             keep_default_na=False,
             decimal=",",
@@ -216,6 +220,12 @@ def test_reader_code_roundtrip(session: Session) -> None:
             comment="#",
             parse_dates=["date"],
             dtype={"zip": "string"},
+            engine="openpyxl",
+        ),
+        sources.ReadExcel.record(
+            path="x.xlsx",
+            sheet_name="Data",
+            skipfooter=1,
             engine="openpyxl",
         ),
         sources.ReadClipboard.record(sep="\t", decimal=",", header=None, thousands="."),
@@ -383,8 +393,42 @@ def test_project_roundtrip(frame, formats: FormatRegistry, session: Session, tmp
 def test_project_errors(session: Session) -> None:
     with pytest.raises(project.ProjectError, match="not a DataCook"):
         project.from_dict(session, {"format": "x"})
+    with pytest.raises(project.ProjectError, match="not a DataCook"):
+        project.from_dict(session, [])  # type: ignore[arg-type]
+    with pytest.raises(project.ProjectError, match="version"):
+        project.from_dict(session, {"format": project.FORMAT, "version": True, "nodes": []})
     with pytest.raises(project.ProjectError, match="version"):
         project.from_dict(session, {"format": project.FORMAT, "version": 99, "nodes": []})
+    with pytest.raises(project.ProjectError, match="list"):
+        project.from_dict(session, {"format": project.FORMAT, "version": 1, "nodes": "bad"})
     bad = {"format": project.FORMAT, "version": 1, "nodes": [{"id": "a", "op": "nope"}]}
     with pytest.raises(project.ProjectError, match="nope"):
         project.from_dict(session, bad)
+
+
+def test_reader_validation_and_compression_matching(
+    formats: FormatRegistry, session: Session
+) -> None:
+    with pytest.raises(ValueError, match="nrows"):
+        sources.ReadCsv.Params(path="a.csv", nrows=10, skipfooter=1)
+    with pytest.raises(ValueError, match="nrows"):
+        sources.ReadCsv.Params(path="a.csv", nrows=10, engine="pyarrow")
+    with pytest.raises(ValueError, match="nrows"):
+        sources.ReadJson.Params(path="a.jsonl", lines=True, nrows=10, engine="pyarrow")
+    with pytest.raises(ValueError, match="nrows"):
+        sources.ReadExcel.Params(path="a.xlsx", nrows=10, skipfooter=1)
+
+    assert formats.reader_for("data.csv.gz") is sources.ReadCsv
+    with pytest.raises(KeyError, match="no reader"):
+        formats.reader_for("data.parquet.gz")
+    assert formats.writer_for("data.csv.gz") is not None
+    with pytest.raises(KeyError, match="no writer"):
+        formats.writer_for("data.parquet.gz")
+
+    # .rename(columns=str) on header="infer" must not be recognized as ReadCsv.
+    code = (
+        'df = pd.read_csv("init.csv", dtype_backend="pyarrow")\n\n'
+        'df = pd.read_csv("x.csv", dtype_backend="pyarrow").rename(columns=str)\n'
+    )
+    parsed = parser.parse(code, session.registry)
+    assert parsed.records[1].op_id == "custom_code"

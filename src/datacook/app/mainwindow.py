@@ -9,7 +9,7 @@ marker) and the unsaved-changes check on close (delegated to `window.project`, t
 import contextlib
 from typing import TYPE_CHECKING, Protocol
 
-from prettyqt.qt import QtCore, QtWidgets
+from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook.app import style, uimodules
 from datacook.i18n import _
@@ -18,8 +18,6 @@ from datacook.i18n import _
 if TYPE_CHECKING:
     import pathlib
     from types import ModuleType
-
-    from prettyqt.qt import QtGui
 
     from datacook.app.controllers import AppController
     from datacook.app.uimodules import DockSpec
@@ -158,12 +156,35 @@ class MainWindow(QtWidgets.QMainWindow):
     def _add_edit_actions(self) -> None:
         stack = self.app.commands.undo_stack
         edit = self.menu("edit")
-        self.undo_action: QtGui.QAction = stack.createUndoAction(self, str(_("Undo")))
+        self.undo_action = QtGui.QAction(self)
         self.undo_action.setShortcut("Ctrl+Z")
-        self.redo_action: QtGui.QAction = stack.createRedoAction(self, str(_("Redo")))
+        self.undo_action.triggered.connect(stack.undo)
+        self.redo_action = QtGui.QAction(self)
         self.redo_action.setShortcut("Ctrl+Shift+Z")
+        self.redo_action.triggered.connect(stack.redo)
+        self._undo_text = stack.undoText()
+        self._redo_text = stack.redoText()
+        stack.canUndoChanged.connect(self.undo_action.setEnabled)
+        stack.canRedoChanged.connect(self.redo_action.setEnabled)
+        stack.undoTextChanged.connect(self._on_undo_text_changed)
+        stack.redoTextChanged.connect(self._on_redo_text_changed)
+        self.undo_action.setEnabled(stack.canUndo())
+        self.redo_action.setEnabled(stack.canRedo())
+        self._update_undo_actions()
         edit.addAction(self.undo_action)
         edit.addAction(self.redo_action)
+
+    def _on_undo_text_changed(self, text: str) -> None:
+        self._undo_text = text
+        self._update_undo_actions()
+
+    def _on_redo_text_changed(self, text: str) -> None:
+        self._redo_text = text
+        self._update_undo_actions()
+
+    def _update_undo_actions(self) -> None:
+        self.undo_action.setText(f"{_('Undo')} {self._undo_text}".strip())
+        self.redo_action.setText(f"{_('Redo')} {self._redo_text}".strip())
 
     # --- state -------------------------------------------------------------------------
     def retranslate(self, _language: object = None) -> None:
@@ -172,6 +193,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 menu.setTitle(str(MENUS[key]))
         for dock_id, dock in self.docks.items():
             dock.setWindowTitle(str(self.specs[dock_id].title))
+        self._update_undo_actions()
         self._update_title()
 
     def set_project_path(self, path: pathlib.Path | None) -> None:
@@ -195,6 +217,9 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self._closed = True
         with contextlib.suppress(RuntimeError):  # stack already deleted
-            self.app.commands.undo_stack.cleanChanged.disconnect(self._update_title)
+            stack = self.app.commands.undo_stack
+            stack.cleanChanged.disconnect(self._update_title)
+            stack.undoTextChanged.disconnect(self._on_undo_text_changed)
+            stack.redoTextChanged.disconnect(self._on_redo_text_changed)
         self.app.close()
         super().closeEvent(event)

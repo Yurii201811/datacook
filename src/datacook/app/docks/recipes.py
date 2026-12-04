@@ -487,6 +487,13 @@ class RecipesWidget(QtWidgets.QWidget):
     def retranslate(self, _language: object = None) -> None:
         for act, text in self._texts.items():
             act.setText(str(text))
+        if hasattr(self, "_recipes"):
+            for row in range(self.list.count()):
+                item = self.list.item(row)
+                path = item.data(PATH_ROLE)
+                if (recipe := self._recipes.get(path)) is not None:
+                    info = _("{n} steps, import") if recipe.is_import else _("{n} steps")
+                    item.setText(f"{recipe.name}  ({str(info).format(n=len(recipe.steps))})")
         self._on_selection()
 
     # --- list --------------------------------------------------------------------------

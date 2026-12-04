@@ -108,6 +108,7 @@ class AppController(QtCore.QObject):
         """Empty tree, empty undo history."""
         self.preview.cancel()
         self.state.current = None
+        self.jobs.cancel_all()
         for root in self.session.roots():
             if root.id in self.session:
                 self.session.remove(root.id)

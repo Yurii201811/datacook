@@ -77,9 +77,57 @@ def window(
     return part if columns is None else part[list(columns)]
 
 
+def compact(frame: Frame) -> Frame:
+    """Copy a sliced frame's backing Arrow / NumPy buffers so large parent buffers can be freed."""
+    if frame.shape[1] == 0 or len(frame) == 0:
+        return frame.copy(deep=True)
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    index = frame.index if isinstance(frame.index, pd.RangeIndex) else frame.index.copy(deep=True)
+    idx: pa.Array[Any] | None = None
+    cols: list[pd.Series] = []
+    for i in range(frame.shape[1]):
+        col = frame.iloc[:, i]
+        arr = col.array
+        pa_arr = getattr(arr, "_pa_array", None)
+        if pa_arr is not None:
+            if idx is None:
+                idx = pa.array(range(len(frame)), type=pa.int64())
+            taken = pa.chunked_array([pc.take(pa_arr, idx)], type=pa_arr.type)
+            rebuilt = type(arr)(taken)
+            cols.append(pd.Series(rebuilt, dtype=col.dtype, index=index, name=col.name))
+        else:
+            cols.append(col.copy(deep=True).set_axis(index))
+    result = pd.concat(cols, axis=1)
+    result.columns = frame.columns
+    return result
+
+
 def nbytes(frame: Frame) -> int:
     """Size of the frame's data (strings counted deep)."""
     return int(sum(buffers(frame).values()))
+
+
+def _collect_arrow_buffers(arr: Any, result: dict[int, int]) -> None:
+    if hasattr(arr, "chunks"):
+        for chunk in arr.chunks:
+            _collect_arrow_buffers(chunk, result)
+        return
+    for buf in arr.buffers():
+        if buf is not None:
+            result[buf.address] = buf.size
+    dictionary = getattr(arr, "dictionary", None)
+    if dictionary is not None:
+        _collect_arrow_buffers(dictionary, result)
+    arr_type = getattr(arr, "type", None)
+    if arr_type is not None and hasattr(arr_type, "num_fields") and hasattr(arr, "field"):
+        for field_idx in range(arr_type.num_fields):
+            _collect_arrow_buffers(arr.field(field_idx), result)
+    elif hasattr(arr, "values") and not isinstance(arr, dict):
+        values = arr.values
+        if hasattr(values, "buffers"):
+            _collect_arrow_buffers(values, result)
 
 
 def buffers(frame: Frame) -> dict[int, int]:
@@ -94,19 +142,23 @@ def buffers(frame: Frame) -> dict[int, int]:
         arr = col.array
         pa_array = getattr(arr, "_pa_array", None)  # ArrowExtensionArray, ArrowStringArray
         if pa_array is not None:
-            for chunk in pa_array.chunks:
-                for buf in chunk.buffers():
-                    if buf is not None:
-                        result[buf.address] = buf.size
+            _collect_arrow_buffers(pa_array, result)
+            continue
+        if isinstance(arr, pd.Categorical):
+            result[-(i + 1) - (id(frame) << 16)] = int(col.memory_usage(index=False, deep=True))
             continue
         np_arr = getattr(arr, "_ndarray", None)
         if np_arr is not None and np_arr.size:
-            address = np_arr.__array_interface__["data"][0]
+            base = np_arr
+            while getattr(base, "base", None) is not None and hasattr(
+                base.base, "__array_interface__"
+            ):
+                base = base.base
+            address = base.__array_interface__["data"][0]
             deep = np_arr.dtype == object
-            result[address] = (
-                int(col.memory_usage(index=False, deep=True)) if deep else np_arr.nbytes
-            )
+            size = int(col.memory_usage(index=False, deep=True)) if deep else base.nbytes
+            result[address] = max(result.get(address, 0), size)
             continue
-        # categoricals, masked arrays, empty columns: no stable address, count as unshared
+        # masked arrays, empty columns: no stable address, count as unshared
         result[-(i + 1) - (id(frame) << 16)] = int(col.memory_usage(index=False, deep=True))
     return result

@@ -123,8 +123,8 @@ class ParamsPanel(QtWidgets.QWidget):
         params = self.form.get_value()
         if params is None:
             return None
-        self._send(params)
-        return self.app.preview.commit()
+        self._emitted = params
+        return self.app.preview.commit(params)
 
     def cancel(self) -> None:
         self.app.preview.cancel()

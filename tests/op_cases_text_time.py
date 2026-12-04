@@ -290,21 +290,21 @@ GOLDEN = {
     "tolerance_bands": (
         "df = df.assign(\n"
         '    x_lower=df["x"].rolling(3, center=True, min_periods=1).min().clip('
-        'upper=df["x"] * (1 - 0.1)),\n'
+        'upper=df["x"] - df["x"].abs() * 0.1),\n'
         '    x_upper=df["x"].rolling(3, center=True, min_periods=1).max().clip('
-        'lower=df["x"] * (1 + 0.1)),\n'
+        'lower=df["x"] + df["x"].abs() * 0.1),\n'
         ")"
     ),
     "tolerance_bands_time": (
         "df = df.assign(\n"
         '    x_lower=df.rolling("2min", center=True, min_periods=1, on="t")["x"'
-        '].min().clip(upper=df["x"] * (1 - 0.25)),\n'
+        '].min().clip(upper=df["x"] - df["x"].abs() * 0.25),\n'
         '    x_upper=df.rolling("2min", center=True, min_periods=1, on="t")["x"'
-        '].max().clip(lower=df["x"] * (1 + 0.25)),\n'
+        '].max().clip(lower=df["x"] + df["x"].abs() * 0.25),\n'
         '    epoch_lower=df.rolling("2min", center=True, min_periods=1, on="t")'
-        '["epoch"].min().clip(upper=df["epoch"] * (1 - 0.25)),\n'
+        '["epoch"].min().clip(upper=df["epoch"] - df["epoch"].abs() * 0.25),\n'
         '    epoch_upper=df.rolling("2min", center=True, min_periods=1, on="t")'
-        '["epoch"].max().clip(lower=df["epoch"] * (1 + 0.25)),\n'
+        '["epoch"].max().clip(lower=df["epoch"] + df["epoch"].abs() * 0.25),\n'
         ")"
     ),
 }

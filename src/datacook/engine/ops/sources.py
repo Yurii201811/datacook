@@ -243,6 +243,7 @@ class ReadOp(base.CallOp):
     always: ClassVar[tuple[str, ...]] = ("dtype_backend",)
     extensions: ClassVar[tuple[str, ...]] = ()
     format_id: ClassVar[str] = ""
+    supports_file_compression: ClassVar[bool] = False
 
     @classmethod
     def _needs_str_columns(cls, params: Any) -> bool:
@@ -266,7 +267,8 @@ class ReadOp(base.CallOp):
             stripped = base.strip_tail(value, _RENAME_COLS_STR)
             if stripped is not None:
                 plain = ast.Assign(targets=[ast.Name(id=output, ctx=ast.Store())], value=stripped)
-                return super().from_code(plain, bound)
+                match = super().from_code(plain, bound)
+                return match if match is not None and cls._needs_str_columns(match.params) else None
         return super().from_code(stmt, bound)
 
 
@@ -277,6 +279,7 @@ class ReadCsv(ReadOp):
     description = _("Read a delimited text file (CSV, TSV, TXT, optionally compressed).")
     function = "pd.read_csv"
     extensions = (".csv", ".tsv", ".txt")
+    supports_file_compression = True
 
     class Params(base.Params):
         path: str = Field(title=N_("File"), json_schema_extra={"widget": "file"})
@@ -585,6 +588,16 @@ class ReadCsv(ReadOp):
                 raise ValueError(msg)
             return value
 
+        @model_validator(mode="after")
+        def _check_csv_combinations(self) -> ReadCsv.Params:
+            if self.nrows is not None and self.skipfooter > 0:
+                msg = "nrows cannot be combined with skipfooter"
+                raise ValueError(msg)
+            if self.nrows is not None and self.engine == "pyarrow":
+                msg = "nrows is not supported with the PyArrow engine"
+                raise ValueError(msg)
+            return self
+
     @classmethod
     def _needs_str_columns(cls, params: Params) -> bool:
         return params.header is None and not params.names
@@ -657,6 +670,7 @@ class ReadJson(ReadOp):
     description = _("Read a JSON file (records, columns, split, table, ... or JSON lines).")
     function = "pd.read_json"
     extensions = (".json", ".jsonl", ".ndjson")
+    supports_file_compression = True
 
     class Params(base.Params):
         path: str = Field(title=N_("File"), json_schema_extra={"widget": "file"})
@@ -749,6 +763,9 @@ class ReadJson(ReadOp):
                 raise ValueError(msg)
             if self.engine == "pyarrow" and not self.lines:
                 msg = "PyArrow JSON engine requires JSON lines (lines=True)"
+                raise ValueError(msg)
+            if self.nrows is not None and self.engine == "pyarrow":
+                msg = "nrows is not supported with the PyArrow JSON engine"
                 raise ValueError(msg)
             return self
 
@@ -974,6 +991,13 @@ class ReadExcel(ReadOp):
                 msg = "header row must be >= 0"
                 raise ValueError(msg)
             return value
+
+        @model_validator(mode="after")
+        def _check_excel_combinations(self) -> ReadExcel.Params:
+            if self.nrows is not None and self.skipfooter > 0:
+                msg = "nrows cannot be combined with skipfooter"
+                raise ValueError(msg)
+            return self
 
     @classmethod
     def available(cls) -> bool:

@@ -454,3 +454,65 @@ def test_concurrent_edits_and_materialization() -> None:
         assert errors == []
         assert session.memory().used <= 200_000 or len(session.cached_ids()) <= 1
         assert len(session.materialize(chain[-1].id)) == 1_029
+
+
+def test_evaluate_head_compacts_buffers(session: Session) -> None:
+    from datacook.engine import frames
+
+    src = _source(session, n=50_000)
+    full = session.materialize(src.id)
+    preview = session.evaluate(rows.SortRows.record(by=["k"]), [src], head=10)
+    assert len(preview) == 10
+    full_bytes = sum(frames.buffers(full).values())
+    preview_bytes = sum(frames.buffers(preview).values())
+    assert preview_bytes < full_bytes // 100
+
+
+def test_is_cached_does_not_touch_lru_and_buffers_count_categoricals() -> None:
+    import pandas as pd
+
+    from datacook.engine import frames
+
+    df = pd.DataFrame({"c": pd.Categorical(["alpha", "beta"] * 500)})
+    assert sum(frames.buffers(df).values()) > 0
+
+    with Session(memory_budget=100_000) as session:
+        a = _source(session, n=100)
+        b = _source(session, n=100)
+        session.materialize(a.id)
+        session.materialize(b.id)
+        # Checking is_cached(a) must not promote a over b in the LRU cache.
+        assert session.is_cached(a.id)
+        assert list(session._cache._entries) == [a.id, b.id]
+
+
+def test_materialize_cleans_up_inflight_on_summary_error(
+    session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datacook.engine import frames
+
+    src = _source(session, n=10)
+    real_summary = frames.summary
+    calls = 0
+
+    def flaky_summary(*args: Any):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            msg = "boom"
+            raise RuntimeError(msg)
+        return real_summary(*args)
+
+    monkeypatch.setattr(frames, "summary", flaky_summary)
+    with pytest.raises(RuntimeError, match="boom"):
+        session.materialize(src.id)
+    # Inflight entry was abandoned cleanly, so the next materialize succeeds without deadlocking.
+    assert len(session.materialize(src.id)) == 10
+
+
+def test_session_close_prevents_post_close_caching() -> None:
+    session = Session()
+    src = _source(session, n=10)
+    session.materialize(src.id)
+    session.close()
+    assert session.cached_ids() == ()

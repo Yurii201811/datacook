@@ -89,6 +89,7 @@ class Writer:
     Params: ClassVar[type[BaseParams]]
     requires: ClassVar[tuple[str, ...]] = ()
     extra: ClassVar[str | None] = None
+    supports_file_compression: ClassVar[bool] = False
 
     @classmethod
     def write(cls, session: Session, node_id: str, path: str | pathlib.Path, params: Any) -> None:
@@ -113,6 +114,7 @@ class WriteCsv(_FrameWriter):
     title = _("CSV file")
     extensions = (".csv", ".tsv", ".txt")
     method = "to_csv"
+    supports_file_compression = True
 
     class Params(BaseParams):
         sep: str = Field(
@@ -216,6 +218,7 @@ class WriteJson(_FrameWriter):
     title = _("JSON file")
     extensions = (".json", ".jsonl", ".ndjson")
     method = "to_json"
+    supports_file_compression = True
 
     class Params(BaseParams):
         orient: sources.JsonOrient = Field(
@@ -517,9 +520,8 @@ class FormatRegistry:
                 return op
         if (base := _compound_base_suffix(file_path)) is not None:
             for op in self.readers():
-                if (
-                    base in getattr(op, "extensions", ())
-                    and "compression" in op.Params.model_fields
+                if base in getattr(op, "extensions", ()) and getattr(
+                    op, "supports_file_compression", False
                 ):
                     return op
         msg = f"no reader for {suffix!r} files"
@@ -533,7 +535,7 @@ class FormatRegistry:
                 return writer
         if (base := _compound_base_suffix(file_path)) is not None:
             for writer in self.writers:
-                if base in writer.extensions and "compression" in writer.Params.model_fields:
+                if base in writer.extensions and writer.supports_file_compression:
                     return writer
         msg = f"no writer for {suffix!r} files"
         raise KeyError(msg)

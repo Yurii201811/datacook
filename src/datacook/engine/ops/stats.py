@@ -237,8 +237,8 @@ class ValueCounts(base.CallOp):
         return result.reset_index()
 
 
-class CorrelationWith(base.CallOp):
-    """`df.corrwith(other)`: columns matched by name, rows by position (no index).
+class CorrelationWith(base.Op):
+    """`df.reset_index(drop=True).corrwith(other.reset_index(drop=True))`: rows matched by position.
 
     Pearson only: pandas computes Spearman / Kendall here with scipy (no dependency).
     """
@@ -252,17 +252,79 @@ class CorrelationWith(base.CallOp):
     category = categories.STATS
     icon = "mdi.chart-scatter-plot"
     n_inputs = 2
-    method = "corrwith"
-    always = ("numeric_only",)
-    then = '.rename_axis("column").reset_index(name="correlation")'
 
     class Params(base.Params):
         drop: bool = Field(False, title=N_("Drop columns missing in one table"))
         numeric_only: bool = _numeric_only()
 
     @classmethod
-    def finish(cls, params: Any, result: Any) -> Any:
+    def _kwargs(cls, params: Params) -> dict[str, Any]:
+        _args, kwargs = base.call_arguments(params, always=("numeric_only",))
+        return kwargs
+
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        left = inputs[0].reset_index(drop=True)
+        right = inputs[1].reset_index(drop=True)
+        result = left.corrwith(right, **cls._kwargs(params))
         return result.rename_axis("column").reset_index(name="correlation")
+
+    @classmethod
+    def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:
+        tail = '.rename_axis("column").reset_index(name="correlation")'
+        left = f"{inputs[0]}.reset_index(drop=True)"
+        right = f"{inputs[1]}.reset_index(drop=True)"
+        call = base.format_call(
+            f"{left}.corrwith",
+            [right],
+            cls._kwargs(params),
+            len(output) + 3 + len(tail),
+        )
+        return f"{output} = {call}{tail}"
+
+    @classmethod
+    def _reset_index_var(cls, node: ast.expr, bound: Mapping[str, Any]) -> str | None:
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "reset_index"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in bound
+            and not node.args
+            and len(node.keywords) == 1
+            and node.keywords[0].arg == "drop"
+            and isinstance(node.keywords[0].value, ast.Constant)
+            and node.keywords[0].value.value is True
+        ):
+            return node.func.value.id
+        return None
+
+    @classmethod
+    def from_code(cls, stmt: ast.stmt, bound: Mapping[str, Any]) -> base.Match | None:
+        assign = base.assignment(stmt)
+        if assign is None:
+            return None
+        output, value = assign
+        tail = '.rename_axis("column").reset_index(name="correlation")'
+        stripped = base.strip_tail(value, tail)
+        if not (
+            isinstance(stripped, ast.Call)
+            and isinstance(stripped.func, ast.Attribute)
+            and stripped.func.attr == "corrwith"
+            and len(stripped.args) == 1
+        ):
+            return None
+        left = cls._reset_index_var(stripped.func.value, bound)
+        right = cls._reset_index_var(stripped.args[0], bound)
+        if left is None or right is None or any(kw.arg is None for kw in stripped.keywords):
+            return None
+        try:
+            kwargs = {kw.arg: base.literal_value(kw.value) for kw in stripped.keywords if kw.arg}
+        except ValueError:
+            return None
+        if not set(kwargs) <= set(cls.Params.model_fields):
+            return None
+        return base.Match(cls.Params(**kwargs), (left, right), output)
 
 
 class Rank(series.SeriesOp):

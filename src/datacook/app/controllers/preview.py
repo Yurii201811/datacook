@@ -116,12 +116,12 @@ class PreviewController(QtCore.QObject):
             return
         self._run(params)
 
-    def commit(self) -> str | None:
+    def commit(self, params: Params | None = None) -> str | None:
         """Apply (edit) / Add; returns the node id or None if there is nothing to commit."""
         spec = self.spec
         if spec is None or self.committing:
             return None
-        params = spec.params or self._requested
+        params = params if params is not None else (spec.params or self._requested)
         if params is None:
             return None
         record = OpRecord(spec.op_id, params)

@@ -22,6 +22,7 @@ without modal dialogs.
 import json
 import pathlib
 from typing import TYPE_CHECKING, Any, Literal, cast
+import uuid
 
 from prettyqt.qt import QtCore, QtGui, QtWidgets
 
@@ -30,7 +31,7 @@ from datacook.app.widgets.paramsform import ParamsForm
 from datacook.app.widgets.readerdialog import ReaderDialog
 from datacook.app.widgets.sampledialog import SampleDatasetDialog
 from datacook.engine import project
-from datacook.engine.formats import FormatRegistry
+from datacook.engine.formats import COMPRESSION_EXTENSIONS, FormatRegistry
 from datacook.engine.ops.sources import ReadVegaDataset
 from datacook.i18n import _
 
@@ -71,6 +72,7 @@ class ProjectController(QtCore.QObject):
         self.app = app
         self.formats = FormatRegistry(app.session.registry)
         self.path: pathlib.Path | None = None
+        self._active_exports: set[pathlib.Path] = set()
         # dialog hooks (replace in tests)
         self.confirm_discard: Callable[[], bool] = self._confirm_discard
         self.ask_save_changes: Callable[[], SaveChoice] = self._ask_save_changes
@@ -197,16 +199,18 @@ class ProjectController(QtCore.QObject):
     def reader_filters(self) -> str:
         parts = []
         all_exts: list[str] = []
+        comp_exts = sorted(COMPRESSION_EXTENSIONS)
         for fmt in self.formats.formats():
             if fmt.reader is None or not getattr(fmt.reader, "extensions", ()):
                 continue
             raw_exts = tuple(fmt.reader.extensions)  # ty: ignore[missing-attribute]
             exts = raw_exts
-            if "compression" in fmt.reader.Params.model_fields:
-                compressed = tuple(f"{ext}.gz" for ext in raw_exts)
+            if getattr(fmt.reader, "supports_file_compression", False):
+                compressed = tuple(f"{ext}{c}" for ext in raw_exts for c in comp_exts)
                 exts = (*raw_exts, *compressed)
             all_exts.extend(exts)
-            title = fmt.title if fmt.available() else f"{fmt.title} ({_('needs')} {fmt.extra})"
+            available = fmt.reader.available()
+            title = fmt.title if available else f"{fmt.title} ({_('needs')} {fmt.extra})"
             parts.append(_filter(title, exts))
         return ";;".join([_filter(_("All data files"), tuple(all_exts)), *parts])
 
@@ -303,9 +307,20 @@ class ProjectController(QtCore.QObject):
             if params is None:
                 return False
         target = pathlib.Path(path)
+        resolved = target.resolve()
+        if resolved in self._active_exports:
+            self.app.notify(
+                str(_("Export to {path} is already running.")).format(path=target.name),
+                "warning",
+                node_id,
+            )
+            return False
+        self._active_exports.add(resolved)
         session = cast("Session", self.app.session)
+        slot = f"{EXPORT_SLOT}:{uuid.uuid4().hex}"
 
         def done(future: concurrent.futures.Future[Any]) -> None:
+            self._active_exports.discard(resolved)
             try:
                 future.result()
             except Exception as e:  # noqa: BLE001 - reported to the user
@@ -316,7 +331,7 @@ class ProjectController(QtCore.QObject):
             self.exported.emit(target)
 
         self.app.jobs.submit_view(
-            EXPORT_SLOT, writer.write, session, node_id, target, params, on_done=done
+            slot, writer.write, session, node_id, target, params, on_done=done
         )
         return True
 

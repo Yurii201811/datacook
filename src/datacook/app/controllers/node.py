@@ -188,7 +188,12 @@ class NodeController(QtCore.QObject):
         current = self.state.current
         if current is None or current not in ids:
             return
-        if self.slot.state in (SlotState.LOADING, SlotState.STALE, SlotState.EVICTED):
+        if self.slot.state in (
+            SlotState.LOADING,
+            SlotState.STALE,
+            SlotState.EVICTED,
+            SlotState.ERROR,
+        ):
             self._timer.stop()
             if self._show_cached(current):
                 self.jobs.cancel(SLOT)
@@ -199,9 +204,18 @@ class NodeController(QtCore.QObject):
         current = self.state.current
         if current is None:
             return
-        if current not in self.session:
+        node = self.session.get(current)
+        if node is None:
             self._on_removed((current,))
-        elif self.slot.state == SlotState.READY and self.slot.generation != self._generation(
-            current
+            return
+        self.pins.set(SLOT, (node.id, *node.parents))
+        self._lineage = tuple(a.id for a in self.session.ancestors(node.id) if a.id != node.id)
+        if (
+            self.slot.state == SlotState.READY
+            and self.slot.node_id == current
+            and self.slot.generation == self._generation(current)
+            and self.session.is_cached(current)
         ):
-            self._show_or_request(current, debounce=False, stale=True)
+            return
+        self._timer.stop()
+        self._show_or_request(current, debounce=False, stale=self.slot.state == SlotState.READY)

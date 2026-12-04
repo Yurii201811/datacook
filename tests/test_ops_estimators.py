@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Machine learning / estimator ops (WP4.8 part 1): scaling, PCA, clustering.
 
 Skipped when scikit-learn is not installed (`sklearn` optional extra).
@@ -120,7 +121,7 @@ GOLDEN = {
     "standard_scaler": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        StandardScaler().fit_transform(df[["a", "b"]]),\n'
+        '        StandardScaler().fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -129,7 +130,7 @@ GOLDEN = {
     "minmax_scaler": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        MinMaxScaler(feature_range=(-1.0, 1.0)).fit_transform(df[["a", "b"]]),\n'
+        '        MinMaxScaler(feature_range=(-1.0, 1.0)).fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a_scaled", "b_scaled"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -138,7 +139,7 @@ GOLDEN = {
     "robust_scaler": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        RobustScaler().fit_transform(df[["a", "b"]]),\n'
+        '        RobustScaler().fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -147,7 +148,7 @@ GOLDEN = {
     "maxabs_scaler": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        MaxAbsScaler().fit_transform(df[["a", "b"]]),\n'
+        '        MaxAbsScaler().fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -156,7 +157,7 @@ GOLDEN = {
     "normalizer": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        Normalizer(norm="l1").fit_transform(df[["a", "b"]]),\n'
+        '        Normalizer(norm="l1").fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -165,7 +166,7 @@ GOLDEN = {
     "power_transformer": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        PowerTransformer(method="box-cox").fit_transform(df[["a", "b"]]),\n'
+        '        PowerTransformer(method="box-cox").fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -175,7 +176,7 @@ GOLDEN = {
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
         '        QuantileTransformer(n_quantiles=4, output_distribution="normal", random_state=7)'
-        '.fit_transform(df[["a", "b"]]),\n'
+        '.fit_transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -184,7 +185,7 @@ GOLDEN = {
     "pca": (
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        PCA(n_components=2).fit_transform(df[["a", "b", "c"]]),\n'
+        '        PCA(n_components=2, random_state=0).fit_transform(df[["a", "b", "c"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["pc1", "pc2"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -193,24 +194,32 @@ GOLDEN = {
     "pca_replace_whiten": (
         'df = df.drop(columns=["a", "b", "c"]).assign(\n'
         "    **pd.DataFrame(\n"
-        '        PCA(n_components=2, whiten=True).fit_transform(df[["a", "b", "c"]]),\n'
+        '        PCA(n_components=2, whiten=True, random_state=0).fit_transform(df[["a", "b", "c"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["pc1", "pc2"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "cluster_kmeans": (
-        'df = df.assign(cluster=KMeans(n_clusters=2, random_state=0).fit_predict(df[["a", "b"]]))'
+        "df = df.assign(\n"
+        '    cluster=KMeans(n_clusters=2, random_state=0).fit_predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
+        ")"
     ),
     "cluster_kmeans_custom_name": (
         "df = df.assign(\n"
-        '    **{"my cluster": KMeans(n_clusters=2, random_state=42).fit_predict(df[["a", "b"]])},\n'
+        '    **{"my cluster": KMeans(n_clusters=2, random_state=42).fit_predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True))},\n'
         ")"
     ),
     "cluster_dbscan": (
-        'df = df.assign(cluster=DBSCAN(eps=5.0, min_samples=2).fit_predict(df[["a", "b"]]))'
+        "df = df.assign(\n"
+        '    cluster=DBSCAN(eps=5.0, min_samples=2).fit_predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
+        ")"
     ),
-    "cluster_dbscan_defaults": ('df = df.assign(cluster=DBSCAN().fit_predict(df[["a", "b"]]))'),
+    "cluster_dbscan_defaults": (
+        "df = df.assign(\n"
+        '    cluster=DBSCAN().fit_predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
+        ")"
+    ),
 }
 
 
@@ -507,60 +516,60 @@ APPLY_MODEL_CASES: dict[str, tuple[type[Op], dict]] = {
 
 APPLY_MODEL_GOLDEN = {
     "standard_scaler": (
-        'model = StandardScaler().fit(df_train[["a", "b"]])\n'
+        'model = StandardScaler().fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "minmax_scaler": (
-        'model = MinMaxScaler(feature_range=(-1.0, 1.0)).fit(df_train[["a", "b"]])\n'
+        'model = MinMaxScaler(feature_range=(-1.0, 1.0)).fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a_scaled", "b_scaled"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "robust_scaler": (
-        'model = RobustScaler().fit(df_train[["a", "b"]])\n'
+        'model = RobustScaler().fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "maxabs_scaler": (
-        'model = MaxAbsScaler().fit(df_train[["a", "b"]])\n'
+        'model = MaxAbsScaler().fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "normalizer": (
-        'model = Normalizer(norm="l1").fit(df_train[["a", "b"]])\n'
+        'model = Normalizer(norm="l1").fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "power_transformer": (
-        'model = PowerTransformer(method="box-cox").fit(df_train[["a", "b"]])\n'
+        'model = PowerTransformer(method="box-cox").fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
@@ -568,42 +577,46 @@ APPLY_MODEL_GOLDEN = {
     ),
     "quantile_transformer": (
         'model = QuantileTransformer(n_quantiles=4, output_distribution="normal", random_state=7)'
-        '.fit(df_train[["a", "b"]])\n'
+        '.fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b"]]),\n'
+        '        model.transform(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["a", "b"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "pca": (
-        'model = PCA(n_components=2).fit(df_train[["a", "b", "c"]])\n'
+        'model = PCA(n_components=2, random_state=0).fit(df_train[["a", "b", "c"]].to_numpy(dtype="float64", copy=True))\n'
         "df = df.assign(\n"
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b", "c"]]),\n'
+        '        model.transform(df[["a", "b", "c"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["pc1", "pc2"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "pca_replace_whiten": (
-        'model = PCA(n_components=2, whiten=True).fit(df_train[["a", "b", "c"]])\n'
+        'model = PCA(n_components=2, whiten=True, random_state=0).fit(df_train[["a", "b", "c"]].to_numpy(dtype="float64", copy=True))\n'
         'df = df.drop(columns=["a", "b", "c"]).assign(\n'
         "    **pd.DataFrame(\n"
-        '        model.transform(df[["a", "b", "c"]]),\n'
+        '        model.transform(df[["a", "b", "c"]].to_numpy(dtype="float64", copy=True)),\n'
         '        columns=["pc1", "pc2"],\n'
         "        index=df.index,\n"
         "    )\n"
         ")"
     ),
     "kmeans": (
-        'model = KMeans(n_clusters=2, random_state=0).fit(df_train[["a", "b"]])\n'
-        'df = df.assign(cluster=model.predict(df[["a", "b"]]))'
+        'model = KMeans(n_clusters=2, random_state=0).fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
+        "df = df.assign(\n"
+        '    cluster=model.predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True)),\n'
+        ")"
     ),
     "kmeans_custom_name": (
-        'model = KMeans(n_clusters=2, random_state=42).fit(df_train[["a", "b"]])\n'
-        'df = df.assign(**{"my cluster": model.predict(df[["a", "b"]])})'
+        'model = KMeans(n_clusters=2, random_state=42).fit(df_train[["a", "b"]].to_numpy(dtype="float64", copy=True))\n'
+        "df = df.assign(\n"
+        '    **{"my cluster": model.predict(df[["a", "b"]].to_numpy(dtype="float64", copy=True))},\n'
+        ")"
     ),
 }
 
@@ -730,7 +743,7 @@ def test_apply_model_session_multiple_steps_and_replay(session: Session) -> None
     assert "from sklearn.cluster import KMeans" in script
     # Repeated ApplyModel steps get unique model variable names
     assert "model = StandardScaler().fit(" in script
-    assert "model2 = PCA(n_components=2).fit(" in script
+    assert "model2 = PCA(n_components=2, random_state=0).fit(" in script
     assert "model3 = KMeans(n_clusters=2, random_state=0).fit(" in script
 
     namespace: dict = {}
@@ -816,3 +829,28 @@ def test_apply_model_validation(target_frame: pd.DataFrame, numeric_frame: pd.Da
         )
     with pytest.raises(pydantic.ValidationError):
         estimators.ApplyModel.Params(columns=[])
+
+
+def test_estimators_handle_cow_arrow_and_pca_random_state() -> None:
+    arrow_df = pd.DataFrame({
+        "a": [1.0, 2.0, 3.0, 10.0, 11.0, 12.0],
+        "b": [2.0, 1.0, 3.0, 11.0, 10.0, 12.0],
+        "c": [1.5, 2.5, 1.0, 9.5, 10.5, 11.5],
+    }).convert_dtypes(dtype_backend="pyarrow")
+
+    # KMeans under pandas 3 CoW must not fail with "output array is read-only"
+    km_params = estimators.Cluster.Params(columns=["a", "b"], algorithm="KMeans", n_clusters=2)
+    km_out = estimators.Cluster.apply(km_params, arrow_df)
+    assert "cluster" in km_out.columns
+
+    # PCA random_state round-trips and is deterministic
+    pca_params = estimators.PCA.Params(columns=["a", "b", "c"], n_components=2, random_state=7)
+    out1 = estimators.PCA.apply(pca_params, arrow_df)
+    out2 = estimators.PCA.apply(pca_params, arrow_df)
+    pd.testing.assert_frame_equal(out1, out2)
+    code = estimators.PCA.to_code(pca_params, ["df"], "df")
+    assert "random_state=7" in code
+    script = f'df = pd.read_csv("in.csv", dtype_backend="pyarrow")\n\n{code}\n'
+    assert parser.parse(script, default_ops()).records[1] == estimators.PCA.record(
+        **pca_params.model_dump()
+    )

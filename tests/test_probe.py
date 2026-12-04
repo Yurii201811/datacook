@@ -304,3 +304,42 @@ def test_detect_sqlite_tables_and_views(tmp_path: pathlib.Path) -> None:
     d = detect_sqlite(db)
     assert d.tables == ("customers", "order items", "v_summary")
     assert d.query == 'SELECT * FROM "customers"'
+
+
+def test_probe_edge_cases(tmp_path: pathlib.Path) -> None:
+    from datacook.engine.probe import JSON_SAMPLE_BYTES, read_binary_sample
+
+    # Corrupt gzip file does not raise zlib.error
+    bad_gz = tmp_path / "broken.csv.gz"
+    bad_gz.write_bytes(b"\x1f\x8b\x08\x00not-a-valid-gzip-stream")
+    raw, comp = read_binary_sample(bad_gz)
+    assert comp is None
+    assert isinstance(raw, bytes)
+
+    # European thousands + decimal combo: 1.000 alongside 1,50
+    eu_csv = tmp_path / "eu.csv"
+    eu_csv.write_text("item;price\na;1.000\nb;2.500\nc;1,50\nd;2,75\n", encoding="utf-8")
+    d_eu = detect_csv(eu_csv)
+    assert d_eu.sep == ";"
+    assert d_eu.decimal == ","
+    assert d_eu.thousands == "."
+
+    # Multiline quoted header must not be misread as preamble skiprows
+    ml_csv = tmp_path / "multiline_header.csv"
+    ml_csv.write_text('"first\nline",b\n1,2\n3,4\n5,6\n', encoding="utf-8")
+    d_ml = detect_csv(ml_csv)
+    assert d_ml.skiprows is None
+
+    # Out-of-range integer sheet_name falls back to sheet 0 safely
+    xl = tmp_path / "one_sheet.xlsx"
+    pd.DataFrame({"a": [1, 2], "b": [3, 4]}).to_excel(xl, index=False)
+    d_xl = detect_excel(xl, sheet_name=99)
+    assert d_xl.sheet_name == 0
+
+    # Single-line truncated JSONL (larger than JSON_SAMPLE_BYTES) detected as lines=True
+    big_jl = tmp_path / "big.json"
+    line1 = json.dumps({"id": 1, "pad": "x" * (JSON_SAMPLE_BYTES // 2)})
+    line2 = json.dumps({"id": 2, "pad": "y" * JSON_SAMPLE_BYTES})
+    big_jl.write_text(f"{line1}\n{line2}\n", encoding="utf-8")
+    d_jl = detect_json(big_jl)
+    assert d_jl.lines is True

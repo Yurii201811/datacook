@@ -162,29 +162,42 @@ def from_dict(data: Any, registry: Registry[type[Op]] | None = None) -> Recipe:
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise RecipeError(str(_("Not a DataCook recipe")))
     version = data.get("version")
-    if not isinstance(version, int) or version > VERSION:
+    if type(version) is not int or not (1 <= version <= VERSION):
         msg = _("Unsupported recipe version {version!r} (supported: up to {supported})")
         raise RecipeError(str(msg).format(version=version, supported=VERSION))
+    raw_steps = data.get("steps", [])
+    if not isinstance(raw_steps, list):
+        raise RecipeError(str(_("Not a DataCook recipe")))
     steps = []
-    for i, entry in enumerate(data.get("steps", [])):
+    for i, entry in enumerate(raw_steps):
+        if not isinstance(entry, dict):
+            msg = _("Step {index}: {error}")
+            raise RecipeError(str(msg).format(index=i + 1, error="invalid step entry"))
         try:
             record = record_from_json(entry, registry)
-        except (KeyError, ValueError) as e:
+        except (KeyError, TypeError, ValueError) as e:
             msg = _("Step {index}: {error}")
             raise RecipeError(str(msg).format(index=i + 1, error=e)) from e
+        raw_inputs = entry.get("inputs", [INPUT])
+        if not isinstance(raw_inputs, list):
+            msg = _("Step {index}: {error}")
+            raise RecipeError(str(msg).format(index=i + 1, error="invalid inputs list"))
         steps.append(
             RecipeStep(
                 record,
-                tuple(entry.get("inputs", [INPUT])),
+                tuple(raw_inputs),
                 name=entry.get("name"),
                 comment=entry.get("comment"),
             )
         )
+    req_cols = data.get("required_columns", ())
+    if not isinstance(req_cols, (list, tuple)):
+        raise RecipeError(str(_("Not a DataCook recipe")))
     recipe = Recipe(
         name=str(data.get("name") or ""),
         steps=tuple(steps),
         description=str(data.get("description") or ""),
-        required_columns=tuple(data.get("required_columns", ())),
+        required_columns=tuple(req_cols),
         created=str(data.get("created") or ""),
         datacook=str(data.get("datacook") or ""),
     )
@@ -415,7 +428,11 @@ def _with_path(
         params = step.record.params.model_copy(update={"path": str(path)})
         record = OpRecord(reader.id, reader.Params.model_validate(params.model_dump()))
     else:
-        record = reader.record(path=str(path))
+        try:
+            record = reader.record(path=str(path))
+        except ValueError as e:
+            msg = _("Cannot read {path} with this recipe: {error}")
+            raise RecipeError(str(msg).format(path=path.name, error=e)) from e
     steps[index] = replace(step, record=record, name=path.name)
     return steps
 

@@ -547,6 +547,15 @@ class ParamsForm(PydanticForm):
             inner.set_none_label(self._tr(inner.raw_none_label))
         elif isinstance(inner, HeaderRowEditor):
             inner.retranslate(self._tr)
+        else:
+            from datacook.app.widgets.columnchooser import (
+                ColumnMapEditor,
+                ColumnsChooser,
+                FileEdit,
+            )
+
+            if isinstance(inner, (ColumnsChooser, ColumnMapEditor, FileEdit)):
+                inner.retranslate()
 
     def retranslate(self) -> None:
         super().retranslate()

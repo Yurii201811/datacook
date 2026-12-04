@@ -645,8 +645,12 @@ class ToleranceBands(base.Op):
                 window = frame.rolling(params.window, **cls._kwargs(params))[column]
             else:
                 window = frame[column].rolling(params.window, **cls._kwargs(params))
-            values[f"{column}_lower"] = window.min().clip(upper=frame[column] * (1 - params.pct))
-            values[f"{column}_upper"] = window.max().clip(lower=frame[column] * (1 + params.pct))
+            values[f"{column}_lower"] = window.min().clip(
+                upper=frame[column] - frame[column].abs() * params.pct
+            )
+            values[f"{column}_upper"] = window.max().clip(
+                lower=frame[column] + frame[column].abs() * params.pct
+            )
         return frame.assign(**values)
 
     @classmethod
@@ -662,8 +666,12 @@ class ToleranceBands(base.Op):
                 window += f"[{base.literal(column)}]"
             else:
                 window = base.format_call(f"{source}.rolling", args, cls._kwargs(params))
-            values[f"{column}_lower"] = f"{window}.min().clip(upper={source} * (1 - {pct}))"
-            values[f"{column}_upper"] = f"{window}.max().clip(lower={source} * (1 + {pct}))"
+            values[f"{column}_lower"] = (
+                f"{window}.min().clip(upper={source} - {source}.abs() * {pct})"
+            )
+            values[f"{column}_upper"] = (
+                f"{window}.max().clip(lower={source} + {source}.abs() * {pct})"
+            )
         return series.assign_code(var, output, values)
 
     @classmethod
