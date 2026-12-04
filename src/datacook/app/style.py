@@ -142,6 +142,13 @@ QLineEdit:focus {
 QComboBox, QSpinBox, QDoubleSpinBox {
     min-height: 22px;
 }
+QComboBox QLineEdit {
+    border: none;
+    border-radius: 0px;
+    padding: 0px 2px;
+    background: transparent;
+    min-height: 0px;
+}
 
 /* --- DataView banner -------------------------------------------------------------- */
 QLabel#dataview-banner {
@@ -182,6 +189,7 @@ QLabel#params-title {
 QLabel#params-description,
 QLabel#params-placeholder,
 QLabel#params-status,
+QLabel#reader-status,
 QLabel#column-profile-hint {
     color: palette(placeholder-text);
 }
@@ -191,6 +199,32 @@ QLabel#reader-status[error="true"] {
 }
 QFrame#params-divider {
     color: palette(midlight);
+}
+QToolButton#params-advanced-toggle {
+    font-weight: 600;
+    padding: 4px 6px;
+    border-radius: 4px;
+    color: palette(window-text);
+}
+QToolButton#params-advanced-toggle:hover {
+    background: palette(alternate-base);
+}
+
+/* --- Reader dialog ---------------------------------------------------------------- */
+QLabel#reader-section-title {
+    font-size: 10pt;
+    font-weight: 600;
+}
+QLabel#reader-raw-warning {
+    background: rgba(220, 140, 20, 32);
+    border: 1px solid rgba(220, 140, 20, 110);
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+QPlainTextEdit#reader-raw-preview {
+    border: 1px solid palette(midlight);
+    border-radius: 4px;
+    background: palette(base);
 }
 
 /* --- Schema dock ------------------------------------------------------------------ */

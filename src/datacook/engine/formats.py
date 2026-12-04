@@ -2,18 +2,18 @@
 
 Readers are source ops (`datacook.ops`, `n_inputs = 0`, with `extensions`), so a file read
 is an ordinary root node and appears in the generated code. Writers (`datacook.writers`)
-export a node: its frame (CSV, Parquet, Excel) or the session (script, project).
+export a node: its frame (CSV, JSON, Parquet, Feather, Excel) or the session (script, project).
 """
 
 from dataclasses import dataclass
 import functools
 import importlib.util
 import pathlib
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
-from pydantic import Field
+from pydantic import Field, JsonValue, field_validator, model_validator
 
-from datacook.engine.ops import Params as BaseParams, default_ops
+from datacook.engine.ops import Params as BaseParams, default_ops, sources
 from datacook.engine.registry import WRITERS_GROUP, Registry
 from datacook.i18n import N_, LazyText, _
 
@@ -21,6 +21,65 @@ from datacook.i18n import N_, LazyText, _
 if TYPE_CHECKING:
     from datacook.engine.ops import Op
     from datacook.engine.session import Session
+
+
+COMPRESSION_EXTENSIONS = frozenset({".gz", ".bz2", ".xz", ".zst", ".zip"})
+
+type ParquetCompression = Literal["snappy", "gzip", "brotli", "lz4", "zstd"] | None
+type FeatherCompression = Literal["lz4", "zstd", "uncompressed"] | None
+type JsonDateFormat = Literal["iso", "epoch"]
+
+_WRITE_CSV_SEPARATORS: list[JsonValue] = [
+    [",", N_("Comma (,)")],
+    [";", N_("Semicolon (;)")],
+    ["\t", N_("Tab (\\t)")],
+    ["|", N_("Pipe (|)")],
+    [" ", N_("Space")],
+]
+
+_WRITE_QUOTING_PRESETS: list[JsonValue] = [
+    [None, N_("Minimal (standard)")],
+    [1, N_("All fields quoted")],
+    [2, N_("Non-numeric fields quoted")],
+    [3, N_("None (escape only)")],
+]
+
+_WRITE_JSON_ORIENTS: dict[str, JsonValue] = {
+    "records": N_("Records (list of objects)"),
+    "columns": N_("Columns (object of columns)"),
+    "index": N_("Index (object of rows)"),
+    "split": N_("Split (columns / index / data)"),
+    "values": N_("Values (2D array)"),
+    "table": N_("Table schema"),
+}
+
+_JSON_DATE_FORMATS: dict[str, JsonValue] = {
+    "iso": N_("ISO 8601"),
+    "epoch": N_("Epoch timestamp"),
+}
+
+_JSON_DATE_UNITS: dict[str, JsonValue] = {
+    "s": N_("Seconds (s)"),
+    "ms": N_("Milliseconds (ms)"),
+    "us": N_("Microseconds (us)"),
+    "ns": N_("Nanoseconds (ns)"),
+}
+
+_PARQUET_COMPRESSIONS: list[JsonValue] = [
+    ["snappy", "Snappy"],
+    ["zstd", "Zstandard"],
+    ["gzip", "Gzip"],
+    ["brotli", "Brotli"],
+    ["lz4", "LZ4"],
+    [None, N_("Uncompressed")],
+]
+
+_FEATHER_COMPRESSIONS: list[JsonValue] = [
+    [None, N_("Default (LZ4)")],
+    ["lz4", "LZ4"],
+    ["zstd", "Zstandard"],
+    ["uncompressed", N_("Uncompressed")],
+]
 
 
 class Writer:
@@ -52,13 +111,180 @@ class _FrameWriter(Writer):
 class WriteCsv(_FrameWriter):
     id = "csv"
     title = _("CSV file")
-    extensions = (".csv", ".txt")
+    extensions = (".csv", ".tsv", ".txt")
     method = "to_csv"
 
     class Params(BaseParams):
-        sep: str = Field(",", title=N_("Separator"))
-        decimal: str = Field(".", title=N_("Decimal separator"))
+        sep: str = Field(
+            ",",
+            title=N_("Separator"),
+            min_length=1,
+            max_length=1,
+            json_schema_extra={"presets": _WRITE_CSV_SEPARATORS, "editable": True},
+        )
+        decimal: str = Field(
+            ".",
+            title=N_("Decimal separator"),
+            min_length=1,
+            max_length=1,
+            json_schema_extra={"presets": sources._CSV_DECIMALS, "editable": True},
+        )
+        header: bool = Field(True, title=N_("Write header"))
         index: bool = Field(False, title=N_("Write index"))
+        encoding: str | None = Field(
+            None,
+            title=N_("Encoding"),
+            json_schema_extra={"presets": sources._CSV_ENCODINGS, "editable": True},
+        )
+        # --- advanced options ----------------------------------------------------------
+        na_rep: str = Field(
+            "",
+            title=N_("Missing value representation"),
+            description=N_("Text written for missing values (empty by default)."),
+            json_schema_extra={"section": "advanced"},
+        )
+        compression: sources.CompressionMode = Field(
+            "infer",
+            title=N_("Compression"),
+            description=N_("Compression codec (Auto infers from the file extension)."),
+            json_schema_extra={"presets": sources._COMPRESSION_PRESETS, "section": "advanced"},
+        )
+        quotechar: str = Field(
+            '"',
+            title=N_("Quote character"),
+            min_length=1,
+            max_length=1,
+            json_schema_extra={
+                "presets": sources._CSV_QUOTES,
+                "editable": True,
+                "section": "advanced",
+            },
+        )
+        quoting: sources.QuotingMode | None = Field(
+            None,
+            title=N_("Quoting mode"),
+            json_schema_extra={"presets": _WRITE_QUOTING_PRESETS, "section": "advanced"},
+        )
+        doublequote: bool = Field(
+            True,
+            title=N_("Doubled quotes"),
+            json_schema_extra={"section": "advanced"},
+        )
+        escapechar: str | None = Field(
+            None,
+            title=N_("Escape character"),
+            min_length=1,
+            max_length=1,
+            json_schema_extra={
+                "presets": sources._ESCAPE_CHARS,
+                "editable": True,
+                "section": "advanced",
+            },
+        )
+        date_format: str | None = Field(
+            None,
+            title=N_("Date format"),
+            description=N_("strftime format for date/time columns (e.g. %Y-%m-%d)."),
+            json_schema_extra={"section": "advanced"},
+        )
+        float_format: str | None = Field(
+            None,
+            title=N_("Float format"),
+            description=N_("Format string for floating-point numbers (e.g. %.4f)."),
+            json_schema_extra={"section": "advanced"},
+        )
+        lineterminator: str | None = Field(
+            None,
+            title=N_("Line terminator"),
+            json_schema_extra={
+                "presets": sources._LINE_TERMINATORS,
+                "editable": True,
+                "section": "advanced",
+            },
+        )
+
+        @field_validator(
+            "encoding", "escapechar", "date_format", "float_format", "lineterminator", mode="before"
+        )
+        @classmethod
+        def _clean_empty_str(cls, value: Any) -> Any:
+            return sources._empty_str_to_none(value)
+
+
+class WriteJson(_FrameWriter):
+    id = "json"
+    title = _("JSON file")
+    extensions = (".json", ".jsonl", ".ndjson")
+    method = "to_json"
+
+    class Params(BaseParams):
+        orient: sources.JsonOrient = Field(
+            "records",
+            title=N_("Layout"),
+            json_schema_extra={"mapping": _WRITE_JSON_ORIENTS},
+        )
+        lines: bool = Field(
+            False,
+            title=N_("JSON lines"),
+            description=N_("Write one JSON object per line (JSONL / NDJSON)."),
+        )
+        indent: int | None = Field(
+            None,
+            title=N_("Indentation"),
+            description=N_("Spaces per indentation level (leave compact for JSON lines)."),
+            ge=0,
+            json_schema_extra={"widget": "optional_count", "none_label": N_("Compact")},
+        )
+        # --- advanced options ----------------------------------------------------------
+        date_format: JsonDateFormat = Field(
+            "iso",
+            title=N_("Date format"),
+            json_schema_extra={"mapping": _JSON_DATE_FORMATS, "section": "advanced"},
+        )
+        date_unit: sources.DateUnit = Field(
+            "ms",
+            title=N_("Timestamp unit"),
+            json_schema_extra={"mapping": _JSON_DATE_UNITS, "section": "advanced"},
+        )
+        double_precision: int = Field(
+            10,
+            title=N_("Float decimal places"),
+            ge=0,
+            le=15,
+            json_schema_extra={"section": "advanced"},
+        )
+        force_ascii: bool = Field(
+            False,
+            title=N_("Escape non-ASCII"),
+            description=N_("Encode non-ASCII characters as \\uXXXX escape sequences."),
+            json_schema_extra={"section": "advanced"},
+        )
+        index: bool | None = Field(
+            None,
+            title=N_("Write index"),
+            json_schema_extra={"presets": sources._OPTIONAL_BOOL_PRESETS, "section": "advanced"},
+        )
+        compression: sources.CompressionMode = Field(
+            "infer",
+            title=N_("Compression"),
+            description=N_("Compression codec (Auto infers from the file extension)."),
+            json_schema_extra={"presets": sources._COMPRESSION_PRESETS, "section": "advanced"},
+        )
+
+        @field_validator("indent", mode="before")
+        @classmethod
+        def _clean_zero_indent(cls, value: Any) -> Any:
+            return sources._zero_to_none(value)
+
+        @model_validator(mode="after")
+        def _check_lines_rules(self) -> WriteJson.Params:
+            if self.lines and self.orient != "records":
+                msg = "JSON lines requires layout 'records'"
+                raise ValueError(msg)
+            if self.lines and self.indent is not None:
+                msg = "JSON lines cannot be combined with indentation"
+                raise ValueError(msg)
+            return self
 
 
 class WriteParquet(_FrameWriter):
@@ -68,8 +294,64 @@ class WriteParquet(_FrameWriter):
     method = "to_parquet"
 
     class Params(BaseParams):
-        compression: str | None = Field("snappy", title=N_("Compression"))
-        index: bool | None = Field(None, title=N_("Write index"))
+        compression: ParquetCompression = Field(
+            "snappy",
+            title=N_("Compression"),
+            json_schema_extra={"presets": _PARQUET_COMPRESSIONS},
+        )
+        index: bool | None = Field(
+            None,
+            title=N_("Write index"),
+            json_schema_extra={"presets": sources._OPTIONAL_BOOL_PRESETS},
+        )
+        engine: sources.ParquetEngine | None = Field(
+            None,
+            title=N_("Engine"),
+            json_schema_extra={"presets": sources._PARQUET_ENGINES, "section": "advanced"},
+        )
+        partition_cols: list[str] | None = Field(
+            None,
+            title=N_("Partition columns"),
+            description=N_("Write a partitioned dataset split by these columns."),
+            json_schema_extra={
+                "placeholder": "year, month",
+                "nullable_empty": True,
+                "section": "advanced",
+            },
+        )
+
+        @field_validator("partition_cols", mode="before")
+        @classmethod
+        def _clean_empty_list(cls, value: Any) -> Any:
+            return sources._empty_list_to_none(value)
+
+    @classmethod
+    def write(cls, session: Session, node_id: str, path: str | pathlib.Path, params: Any) -> None:
+        frame = session.materialize(node_id)
+        kwargs = params.model_dump()
+        if kwargs.get("engine") is None:
+            kwargs.pop("engine", None)
+        frame.to_parquet(path, **kwargs)
+
+
+class WriteFeather(_FrameWriter):
+    id = "feather"
+    title = _("Feather / Arrow IPC file")
+    extensions = (".feather", ".arrow", ".ipc")
+    method = "to_feather"
+
+    class Params(BaseParams):
+        compression: FeatherCompression = Field(
+            None,
+            title=N_("Compression"),
+            json_schema_extra={"presets": _FEATHER_COMPRESSIONS},
+        )
+
+    @classmethod
+    def write(cls, session: Session, node_id: str, path: str | pathlib.Path, params: Any) -> None:
+        frame = session.materialize(node_id)
+        kwargs = {k: v for k, v in params.model_dump().items() if v is not None}
+        frame.to_feather(path, **kwargs)
 
 
 class WriteExcel(_FrameWriter):
@@ -82,7 +364,53 @@ class WriteExcel(_FrameWriter):
 
     class Params(BaseParams):
         sheet_name: str = Field("Sheet1", title=N_("Sheet"))
+        header: bool = Field(True, title=N_("Write header"))
         index: bool = Field(False, title=N_("Write index"))
+        # --- advanced options ----------------------------------------------------------
+        na_rep: str = Field(
+            "",
+            title=N_("Missing value representation"),
+            json_schema_extra={"section": "advanced"},
+        )
+        float_format: str | None = Field(
+            None,
+            title=N_("Float format"),
+            description=N_("Format string for floating-point numbers (e.g. %.4f)."),
+            json_schema_extra={"section": "advanced"},
+        )
+        startrow: int = Field(
+            0,
+            title=N_("Start row"),
+            ge=0,
+            json_schema_extra={"section": "advanced"},
+        )
+        startcol: int = Field(
+            0,
+            title=N_("Start column"),
+            ge=0,
+            json_schema_extra={"section": "advanced"},
+        )
+        merge_cells: bool = Field(
+            True,
+            title=N_("Merge header cells"),
+            json_schema_extra={"section": "advanced"},
+        )
+        inf_rep: str = Field(
+            "inf",
+            title=N_("Infinity representation"),
+            json_schema_extra={"section": "advanced"},
+        )
+        autofilter: bool = Field(
+            False,
+            title=N_("Add AutoFilter"),
+            description=N_("Enable Excel filter dropdowns on the header row."),
+            json_schema_extra={"section": "advanced"},
+        )
+
+        @field_validator("float_format", mode="before")
+        @classmethod
+        def _clean_empty_str(cls, value: Any) -> Any:
+            return sources._empty_str_to_none(value)
 
 
 class WriteScript(Writer):
@@ -144,6 +472,14 @@ class Format:
         return all(x.available() for x in (self.reader, self.writer) if x is not None)
 
 
+def _compound_base_suffix(path: pathlib.Path) -> str | None:
+    """For compressed files like `sales.csv.gz`, return `".csv"`, else `None`."""
+    suffixes = [s.lower() for s in path.suffixes]
+    if len(suffixes) >= 2 and suffixes[-1] in COMPRESSION_EXTENSIONS:  # noqa: PLR2004
+        return suffixes[-2]
+    return None
+
+
 class FormatRegistry:
     def __init__(
         self,
@@ -174,18 +510,31 @@ class FormatRegistry:
         return list(result.values())
 
     def reader_for(self, path: str | pathlib.Path) -> type[Op]:
-        suffix = pathlib.Path(path).suffix.lower()
+        file_path = pathlib.Path(path)
+        suffix = file_path.suffix.lower()
         for op in self.readers():
             if suffix in getattr(op, "extensions", ()):
                 return op
+        if (base := _compound_base_suffix(file_path)) is not None:
+            for op in self.readers():
+                if (
+                    base in getattr(op, "extensions", ())
+                    and "compression" in op.Params.model_fields
+                ):
+                    return op
         msg = f"no reader for {suffix!r} files"
         raise KeyError(msg)
 
     def writer_for(self, path: str | pathlib.Path) -> type[Writer]:
-        suffix = pathlib.Path(path).suffix.lower()
+        file_path = pathlib.Path(path)
+        suffix = file_path.suffix.lower()
         for writer in self.writers:
             if suffix in writer.extensions:
                 return writer
+        if (base := _compound_base_suffix(file_path)) is not None:
+            for writer in self.writers:
+                if base in writer.extensions and "compression" in writer.Params.model_fields:
+                    return writer
         msg = f"no writer for {suffix!r} files"
         raise KeyError(msg)
 

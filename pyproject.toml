@@ -63,6 +63,7 @@ read_json = "datacook.engine.ops.sources:ReadJson"
 read_excel = "datacook.engine.ops.sources:ReadExcel"
 read_clipboard = "datacook.engine.ops.sources:ReadClipboard"
 read_sqlite = "datacook.engine.ops.sources:ReadSqlite"
+read_vega_dataset = "datacook.engine.ops.sources:ReadVegaDataset"
 inline_data = "datacook.engine.ops.sources:InlineData"
 select_columns = "datacook.engine.ops.columns:SelectColumns"
 drop_columns = "datacook.engine.ops.columns:DropColumns"
@@ -163,7 +164,9 @@ upsample = "datacook.engine.ops.timeseries:Upsample"
 
 [project.entry-points."datacook.writers"]
 csv = "datacook.engine.formats:WriteCsv"
+json = "datacook.engine.formats:WriteJson"
 parquet = "datacook.engine.formats:WriteParquet"
+feather = "datacook.engine.formats:WriteFeather"
 excel = "datacook.engine.formats:WriteExcel"
 script = "datacook.engine.formats:WriteScript"
 project = "datacook.engine.formats:WriteProject"
@@ -171,6 +174,9 @@ project = "datacook.engine.formats:WriteProject"
 [project.optional-dependencies]
 excel = [
   "openpyxl>=3.1.5",
+]
+samples = [
+  "vega-datasets>=0.9.0",
 ]
 sklearn = [
   "scikit-learn>=1.9",

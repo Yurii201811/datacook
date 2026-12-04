@@ -79,9 +79,12 @@ ported, its open part is in the list below. The old op catalogue (95 method clas
   (F11); splash screen and start page with logo; running-jobs count in the status bar.
 - **O13 CLI and logging.** `--reset`, `--use-default`, `--disable-plugins`, `--version`; log
   file in the user data dir (`logging.yaml`).
-- **O14 Reader / writer option gaps.** CSV: encoding detection (chardet), delimiter and
-  header sniffing, NA value; Excel: `.xls`, `.xlsb`, `.ods` (new: `.xlsx` / `.xlsm`); SQLite:
-  import every table at once (new: one query); CSV export: header on/off, NA representation.
+- **O14 Reader / writer option gaps.** CSV, JSON, Excel, Parquet, Feather and SQLite
+  probing / auto-detection, full reader options, compressed files (`.gz`, `.bz2`, `.xz`,
+  `.zst`, `.zip`), Excel `.xls` / `.xlsb` / `.ods`, raw-file preview, CSV export header /
+  NA rep and JSON / Feather exporters: ported (`engine/probe.py`, `ops/sources.py`,
+  `engine/formats.py`, `widgets/readerdialog.py`). Still open: SQLite import every table at
+  once (new: table picker + query).
 - **O15 Readers kept in §4 without a phase**: seaborn sample datasets; Arff reader (hidden in
   the scipy plugin, in no list).
 - **O16 In-app help.** Old Help page (bundled docs in a web view), datetime format help table.
@@ -313,8 +316,8 @@ apply == generated code == parsed code per op (`tests/test_ops.py`).
 
 | Plugin | What | Status |
 |---|---|---|
-| `reader_csv` | CSV / TSV / TXT with dialog: encoding detection, delimiter / header sniffing, NA value, preview | ported: `ReadCsv` (`ops/sources.py`) + reader dialog preview; sniffing / NA open (O14) |
-| `reader_excel` | `.xls`, `.xlsx`, `.xlsm`, `.xlsb`, `.ods` | ported: `ReadExcel` (`.xlsx` / `.xlsm`, `excel` extra); other formats open (O14) |
+| `reader_csv` | CSV / TSV / TXT with dialog: encoding detection, delimiter / header sniffing, NA value, preview | ported: `ReadCsv` (`ops/sources.py`), auto-detection (`engine/probe.py`), `ReaderDialog` (`widgets/readerdialog.py`: preset dropdowns, collapsible advanced options, table + raw-file preview, compressed files) |
+| `reader_excel` | `.xls`, `.xlsx`, `.xlsm`, `.xlsb`, `.ods` | ported: `ReadExcel` (`.xlsx`, `.xlsm`, `.xls`, `.xlsb`, `.ods`; sheet / preamble / header / engine probing in `engine/probe.py`, `excel` extra) |
 | `reader_parquet` | Parquet | ported: `ReadParquet` |
 | `reader_feather` | Feather | ported: `ReadFeather` (+ Arrow IPC) |
 | `reader_clipboard` | clipboard table | ported: `ReadClipboard` |
@@ -323,8 +326,9 @@ apply == generated code == parsed code per op (`tests/test_ops.py`).
 | `reader_seaborn` | seaborn sample datasets (table dialog) | open (O15) |
 | `reader_iba_dat` | iba process-value format | backlog (§0; iba via `ibadatfile` plugin) |
 | `reader_mdf`, `reader_tdms`, `reader_gdx`, `reader_stata`, `reader_r`, `reader_hdf`, `reader_pdf`, `reader_website`, `reader_madx`, `reader_xdi`, `reader_px` | further formats (11) | backlog (§0) |
-| `reader_pydataset`, `reader_openml`, `reader_vega_datasets` | dataset collections (3) | backlog (§0) |
-| `export_csv` | CSV (sep, decimal, index, header, NA rep) | ported: `WriteCsv` (`engine/formats.py`); header / NA rep open (O14) |
+| `reader_vega_datasets` | Vega sample datasets (17 bundled offline + 40+ online tabular datasets) | ported: `ReadVegaDataset` (`ops/sources.py`, `samples` extra) + File > Open sample dataset… (`widgets/sampledialog.py`, `controllers/project.py`) |
+| `reader_pydataset`, `reader_openml` | dataset collections (2) | backlog (§0) |
+| `export_csv` | CSV (sep, decimal, index, header, NA rep) | ported: `WriteCsv` (`engine/formats.py`: sep, decimal, header, index, encoding, NA rep, quoting, compression, date/float formats) |
 | `export_parquet` | Parquet | ported: `WriteParquet` |
 | `export_recipe` | `.recipe` | ported: Recipes dock "Export…" (`.datacookrecipe`) |
 | `export_hdf`, `export_html`, `export_notebook`, `export_pantab` | further exporters (4) | backlog (§0) |

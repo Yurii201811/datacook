@@ -18,13 +18,13 @@ Apply (edit) / Add = `app.preview.commit()`, Cancel = `app.preview.cancel()`.
 
 from typing import TYPE_CHECKING
 
-from prettyqt import custom_widgets
 from prettyqt.qt import QtCore, QtWidgets
 
 from datacook import i18n
 from datacook.app import style
 from datacook.app.uimodules import DockSpec
 from datacook.app.widgets.columnchooser import form_factories
+from datacook.app.widgets.paramsform import ParamsForm
 from datacook.engine import timecol
 from datacook.i18n import _
 
@@ -46,7 +46,7 @@ class ParamsPanel(QtWidgets.QWidget):
     def __init__(self, app: AppController, parent: QtWidgets.QWidget | None = None):
         super().__init__(parent)
         self.app = app
-        self.form: custom_widgets.PydanticForm | None = None
+        self.form: ParamsForm | None = None
         self.op: type[Op] | None = None
         self._key: tuple[object, ...] | None = None
         self._column_editors: list[QtWidgets.QWidget] = []
@@ -196,21 +196,19 @@ class ParamsPanel(QtWidgets.QWidget):
             params = node.record.params if node is not None else None
         editors: list[QtWidgets.QWidget] = []
         factories = form_factories(self.columns, getattr(op, "extensions", ()), editors)
-        form = custom_widgets.PydanticForm(
+        form = ParamsForm(
             op.Params,
             debounce_ms=self.app.state.settings.preview_debounce_ms,
             widget_factories=factories,
             translate=i18n.translate,
         )
         form.setObjectName("params-form")
-        if isinstance(form_layout := form.layout(), QtWidgets.QFormLayout):
-            form_layout.setContentsMargins(0, 4, 2, 4)
-            form_layout.setVerticalSpacing(8)
-            form_layout.setHorizontalSpacing(10)
-            form_layout.setRowWrapPolicy(QtWidgets.QFormLayout.RowWrapPolicy.WrapLongRows)
-            form_layout.setFieldGrowthPolicy(
-                QtWidgets.QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow
-            )
+        form.configure_layout(
+            margins=(0, 4, 2, 4),
+            vertical_spacing=8,
+            horizontal_spacing=10,
+            wrap_long_rows=True,
+        )
         self._column_editors = editors
         if params is not None:
             form.set_raw_value(params)
@@ -245,9 +243,7 @@ class ParamsPanel(QtWidgets.QWidget):
                 self._send(value)
         self._update_buttons()
 
-    def _prefill_time_column(
-        self, form: custom_widgets.PydanticForm, op: type[Op], input_id: str
-    ) -> None:
+    def _prefill_time_column(self, form: ParamsForm, op: type[Op], input_id: str) -> None:
         """Required time-role fields of a new step start with the input's time column."""
         required = op.Params.model_fields
         fields = [f for f in timecol.time_fields(op.Params) if required[f].is_required()]
