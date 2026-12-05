@@ -23,7 +23,7 @@ Download the binary for your platform from the
 | macOS (Apple Silicon) | `datacook-macos-arm64` |
 | Linux (x86_64) | `datacook-linux-x86_64` |
 
-On first launch, the executable automatically sets up an isolated Python 3.14 environment
+On first launch, the executable automatically sets up an isolated Python 3.15 environment
 with all dependencies (including Excel support) using `uv`. Built-in management commands:
 
 ```bash
@@ -35,7 +35,7 @@ datacook self remove   # remove the managed runtime environment
 binaries are not yet code-signed, Windows SmartScreen or macOS Gatekeeper may ask for
 confirmation on first run.)*
 
-### Option 2: With `uv` or `pip` (Python ≥ 3.14)
+### Option 2: With `uv` or `pip` (Python ≥ 3.15)
 
 ```bash
 # Install as an isolated desktop tool (recommended)
@@ -128,7 +128,7 @@ writers.
 ```bash
 git clone https://github.com/phil65/datacook
 cd datacook
-uv sync --all-extras    # Python 3.14
+uv sync --all-extras    # Python 3.15
 uv run pytest
 uv run ruff check . && uv run ty check
 ```

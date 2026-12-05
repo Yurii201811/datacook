@@ -5,7 +5,7 @@ name = "datacook-app"
 version = "2.14.1"
 description = "Qt desktop tool for pandas data analysis that records every transformation as replayable Python code"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
@@ -34,7 +34,7 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Information Analysis",
 ]
 dependencies = [
-  "PySide6",
+  "PySide6>=6.12.1",
   "cutepandas>=0.6.2",
   "epregistry>=2.0.5",
   "numpy",
@@ -234,7 +234,7 @@ docstring-style = "google"
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
-pythonVersion = "3.14"
+pythonVersion = "3.15"
 pythonPlatform = "All"
 typeCheckingMode = "basic"
 deprecateTypingAliases = true
@@ -269,7 +269,7 @@ line-length = 100
 # legacy/: old GUI / plugin code kept as reference for the rework, not maintained.
 extend-exclude = ["docs", "legacy"]
 force-exclude = true
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = [
@@ -414,7 +414,7 @@ max-complexity = 15
 preview = true
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"
 python-platform = "all"
 
 [tool.ty.src]

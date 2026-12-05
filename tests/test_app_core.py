@@ -1,6 +1,6 @@
 """Qt-free app core: pins, event queue / coalescing, JobRunner, FakeSession, settings.
 
-These run without Qt (also in the free-threaded 3.14t job); Qt tests are in tests/app/.
+These run without Qt (also in the free-threaded 3.15t job); Qt tests are in tests/app/.
 """
 
 import subprocess

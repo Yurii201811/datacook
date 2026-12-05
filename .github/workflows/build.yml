@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python_version: ["3.14", "3.15", "3.16"]
+        python_version: ["3.15", "3.16"]
         os: ["ubuntu-latest", "macos-latest", "windows-latest"]
     steps:
       - name: Check out repository
@@ -66,7 +66,7 @@ jobs:
           fail_ci_if_error: false
           verbose: true
 
-  # Engine on free-threaded Python, GIL disabled (DATACOOK_PLAN.md §0). Qt has no cp314t
+  # Engine on free-threaded Python, GIL disabled (DATACOOK_PLAN.md §0). Qt has no cp315t
   # wheels yet, so only the Qt-free engine deps are installed and app tests are skipped
   # (tests/conftest.py). Allowed to fail until the stack is stable there.
   test-free-threaded:
@@ -79,14 +79,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install uv and Python 3.14t
+      - name: Install uv and Python 3.15t
         uses: astral-sh/setup-uv@v7
         with:
-          python-version: 3.14t
+          python-version: 3.15t
 
       - name: Install the engine (without Qt)
         run: |
-          uv venv --python 3.14t
+          uv venv --python 3.15t
           uv pip install --no-deps -e .
           uv pip install epregistry numpy pandas platformdirs pyarrow pydantic openpyxl pytest
 
@@ -122,7 +122,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
@@ -142,7 +142,7 @@ jobs:
           PYAPP_VERSION: v0.31.0
           PYAPP_PROJECT_FEATURES: excel
           PYAPP_EXEC_SPEC: datacook.app:main
-          PYAPP_PYTHON_VERSION: "3.14"
+          PYAPP_PYTHON_VERSION: "3.15"
           PYAPP_IS_GUI: "1"
           PYAPP_UV_ENABLED: "1"
           PYAPP_EXPOSE_PYTHON: "1"
@@ -186,7 +186,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.0
