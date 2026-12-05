@@ -12,10 +12,12 @@ Missing-value policy: rows with missing values (`pd.NA` / `NaN`) in the selected
 are rejected with an `OpError` asking the user to fill or drop missing values first.
 """
 
-import ast
 from typing import TYPE_CHECKING, Any, Literal, Self
+lazy import ast
 
 from pydantic import Field, model_validator
+lazy import pandas as pd
+lazy from sklearn import cluster as sk_cluster, decomposition, preprocessing
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -141,8 +143,6 @@ def _validate_numeric_input(
     empty_msg: str = "cannot fit on an empty table",
 ) -> None:
     """Validate that selected columns exist, are numeric, non-empty, and have no missing values."""
-    import pandas as pd
-
     missing = [c for c in columns if c not in frame.columns]
     if missing:
         raise base.OpError(f"unknown columns: {missing}")
@@ -205,15 +205,9 @@ def _estimator_import(name: str) -> str:
 
 def _make_estimator(name: str, kwargs: Mapping[str, Any]) -> Any:
     if name in TRANSFORMERS:
-        from sklearn import preprocessing
-
         return getattr(preprocessing, name)(**kwargs)
     if name == "PCA":
-        from sklearn import decomposition
-
         return decomposition.PCA(**kwargs)
-    from sklearn import cluster as sk_cluster
-
     return getattr(sk_cluster, name)(**kwargs)
 
 
@@ -544,8 +538,6 @@ class FitTransform(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _validate_numeric_input(frame, params.columns)
         estimator = _make_estimator(params.transformer, cls._estimator_kwargs(params))
@@ -617,8 +609,6 @@ class PCA(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _validate_numeric_input(frame, params.columns)
         max_components = min(len(frame), len(params.columns))
@@ -796,8 +786,6 @@ class ApplyModel(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         target, train = inputs[0], inputs[1]
         _validate_numeric_input(train, params.columns, empty_msg="cannot fit on an empty table")
         _validate_numeric_input(

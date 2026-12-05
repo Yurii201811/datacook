@@ -27,16 +27,18 @@ column the input has; otherwise the columns the steps reading the input directly
 """
 
 from dataclasses import dataclass, field, replace
-import datetime as dt
-import json
-import pathlib
-import re
 from typing import TYPE_CHECKING, Any, Protocol
+lazy import datetime as dt
+lazy import json
+lazy import pathlib
+lazy import re
 
-from datacook.engine import node as node_mod
-from datacook.engine.ops import record_from_json
-from datacook.engine.ops.base import column_refs, string_values
 from datacook.i18n import _
+lazy import datacook
+lazy from datacook.engine import node as node_mod
+lazy from datacook.engine.formats import FormatRegistry
+lazy from datacook.engine.ops import OpRecord, default_ops, record_from_json
+lazy from datacook.engine.ops.base import column_refs, string_values
 
 
 if TYPE_CHECKING:
@@ -44,7 +46,7 @@ if TYPE_CHECKING:
 
     from datacook.engine.frames import FrameSummary
     from datacook.engine.node import Node
-    from datacook.engine.ops import Op, OpRecord
+    from datacook.engine.ops import Op
     from datacook.engine.registry import Registry
     from datacook.engine.session import Session
 
@@ -76,8 +78,6 @@ def _now() -> str:
 
 
 def _version() -> str:
-    import datacook
-
     return str(getattr(datacook, "__version__", ""))
 
 
@@ -156,8 +156,6 @@ class Recipe:
 
 
 def from_dict(data: Any, registry: Registry[type[Op]] | None = None) -> Recipe:
-    from datacook.engine.ops import default_ops
-
     registry = registry if registry is not None else default_ops()
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise RecipeError(str(_("Not a DataCook recipe")))
@@ -407,9 +405,6 @@ def _with_path(
     path: pathlib.Path,
     registry: Registry[type[Op]] | None,
 ) -> list[RecipeStep]:
-    from datacook.engine.formats import FormatRegistry
-    from datacook.engine.ops import OpRecord, default_ops
-
     sources = recipe.sources()
     if not recipe.is_import or len(sources) != 1:
         msg = _("Only an import recipe with one reader can be applied to files.")

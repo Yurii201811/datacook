@@ -4,18 +4,22 @@ Readers default to pyarrow-backed dtypes (`dtype_backend="pyarrow"`): arrow stri
 nullable numbers use about half the memory of numpy object columns.
 """
 
-import ast
 import contextlib
 from dataclasses import dataclass
 import functools
-import math
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
+lazy import ast
+lazy import math
+lazy import sqlite3
 
 from pydantic import Field, JsonValue, field_validator, model_validator
+lazy import pandas as pd
+lazy import vega_datasets
 
-from datacook.engine import categories, frames, probe
+from datacook.engine import categories
 from datacook.engine.ops import base
 from datacook.i18n import N_, _
+lazy from datacook.engine import frames, probe
 
 
 if TYPE_CHECKING:
@@ -1172,10 +1176,6 @@ class ReadSqlite(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import sqlite3
-
-        import pandas as pd
-
         with contextlib.closing(sqlite3.connect(params.path)) as con:
             return pd.read_sql_query(params.query, con, **cls._kwargs(params))
 
@@ -1241,10 +1241,9 @@ class VegaDatasetInfo:
 def vega_catalog() -> tuple[VegaDatasetInfo, ...]:
     """Tabular datasets exposed by `vega_datasets` (bundled offline entries first)."""
     try:
-        import vega_datasets
+        raw_info: dict[str, dict[str, Any]] = vega_datasets.core.Dataset._dataset_info
     except ImportError:
         return ()
-    raw_info: dict[str, dict[str, Any]] = vega_datasets.core.Dataset._dataset_info
     entries: list[VegaDatasetInfo] = []
     for name, meta in raw_info.items():
         fmt = str(meta.get("format", ""))
@@ -1290,8 +1289,6 @@ class ReadVegaDataset(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import vega_datasets
-
         result = vega_datasets.data(params.dataset)
         if not frames.is_frame(result):
             msg = f"{params.dataset!r} is not a tabular dataset"
@@ -1347,8 +1344,6 @@ class InlineData(base.Op):
         @classmethod
         def _missing_to_none(cls, data: Any) -> Any:
             """NaN / pd.NA -> None (missing values in the generated literal)."""
-            import pandas as pd
-
             if not isinstance(data, dict):
                 return data
             return {
@@ -1363,8 +1358,6 @@ class InlineData(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         return pd.DataFrame(params.data).convert_dtypes(dtype_backend="pyarrow")
 
     @classmethod

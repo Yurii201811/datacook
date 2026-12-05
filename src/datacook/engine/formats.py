@@ -7,15 +7,17 @@ export a node: its frame (CSV, JSON, Parquet, Feather, Excel) or the session (sc
 
 from dataclasses import dataclass
 import functools
-import importlib.util
-import pathlib
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
+lazy import importlib.util
+lazy import pathlib
 
 from pydantic import Field, JsonValue, field_validator, model_validator
 
-from datacook.engine.ops import Params as BaseParams, default_ops, sources
+from datacook.engine.ops import Params as BaseParams, sources
 from datacook.engine.registry import WRITERS_GROUP, Registry
 from datacook.i18n import N_, LazyText, _
+lazy from datacook.engine import project
+lazy from datacook.engine.ops import default_ops
 
 
 if TYPE_CHECKING:
@@ -444,8 +446,6 @@ class WriteProject(Writer):
 
     @classmethod
     def write(cls, session: Session, node_id: str, path: str | pathlib.Path, params: Any) -> None:
-        from datacook.engine import project
-
         project.save(session, path)
 
 

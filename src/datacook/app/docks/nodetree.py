@@ -15,6 +15,7 @@ from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook.app.uimodules import DockSpec
 from datacook.i18n import _
+lazy from datacook.engine.restructure import StepError
 
 
 if TYPE_CHECKING:
@@ -508,8 +509,6 @@ class NodeTreeWidget(QtWidgets.QWidget):
 
     def remove_step(self, nid: str) -> bool:
         """Delete one step, keep the steps after it; refusals become an error message."""
-        from datacook.engine.restructure import StepError
-
         node = self.app.session.get(nid)
         children = [c.id for c in self.app.session.children(nid)]
         try:

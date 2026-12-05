@@ -1,9 +1,10 @@
 """Date and time ops: convert to datetime, parts, format, time zones, rounding."""
 
-import ast
 from typing import TYPE_CHECKING, Any, Literal
+lazy import ast
 
 from pydantic import Field
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -12,8 +13,6 @@ from datacook.i18n import N_, _
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-    import pandas as pd
 
     from datacook.engine.frames import Frame
 
@@ -56,8 +55,6 @@ class FloatYearToDatetime(series.ColumnOp):
 
     @classmethod
     def series(cls, params: Any, frame: Frame, column: str) -> pd.Series:
-        import pandas as pd
-
         years = frame[column].astype("float64")
         start = pd.to_datetime((years // 1).astype("Int64").astype("string"), format="%Y")
         return start + pd.to_timedelta(years % 1 * 365.25, unit="D")

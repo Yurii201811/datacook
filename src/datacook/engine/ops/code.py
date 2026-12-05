@@ -1,9 +1,11 @@
 """Custom code op: arbitrary Python working on the variable `df`."""
 
-import textwrap
 from typing import TYPE_CHECKING, Any
+lazy import textwrap
 
 from pydantic import Field
+lazy import numpy as np
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base
@@ -39,9 +41,6 @@ class CustomCode(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import numpy as np
-        import pandas as pd
-
         try:
             code = compile(params.code, "<custom code>", "exec")
         except SyntaxError as e:

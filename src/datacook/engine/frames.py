@@ -11,7 +11,9 @@ its backend (`Op.backend`); `ensure_backend()` is the conversion point when a se
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-import pandas as pd
+lazy import pandas as pd
+lazy import pyarrow as pa
+lazy import pyarrow.compute as pc
 
 
 if TYPE_CHECKING:
@@ -81,8 +83,6 @@ def compact(frame: Frame) -> Frame:
     """Copy a sliced frame's backing Arrow / NumPy buffers so large parent buffers can be freed."""
     if frame.shape[1] == 0 or len(frame) == 0:
         return frame.copy(deep=True)
-    import pyarrow as pa
-    import pyarrow.compute as pc
 
     index = frame.index if isinstance(frame.index, pd.RangeIndex) else frame.index.copy(deep=True)
     idx: pa.Array[Any] | None = None

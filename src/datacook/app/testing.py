@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from datacook.engine import Cancelled, Event, EventKind, MemoryStats, Node, default_ops
 from datacook.engine.codegen import Script
 from datacook.engine.node import new_id
+lazy from datacook.engine import frames, restructure
 
 
 if TYPE_CHECKING:
@@ -308,8 +309,6 @@ class FakeSession:
         return node
 
     def remove_step(self, node_id: str) -> Node:
-        from datacook.engine import restructure
-
         parent = restructure.check_remove_step(self, node_id)
         node = self[node_id]
         for child in self.children(node_id):
@@ -407,8 +406,6 @@ class FakeSession:
         self._emit(Event(EventKind.MATERIALIZED, (node_id,), node.generation))
 
     def _store(self, node: Node, frame: Frame) -> None:
-        from datacook.engine import frames
-
         self._cache[node.id] = (node.generation, frame)
         if frames.is_frame(frame):
             self._summaries[node.id] = (node.generation, frames.summary(frame))

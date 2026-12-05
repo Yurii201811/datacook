@@ -11,15 +11,18 @@ cannot drift. Ops working on selected columns derive from `ops.series.ColumnOp`.
 
 import ast
 from dataclasses import dataclass
-import keyword
-import math
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar
+lazy import importlib
+lazy import importlib.util
+lazy import keyword
+lazy import math
 
 import pydantic
 
-from datacook.engine import categories, frames
+from datacook.engine import categories
 from datacook.i18n import LazyText
+lazy from datacook.engine import frames
 
 
 if TYPE_CHECKING:
@@ -116,8 +119,6 @@ class Op:
 
     @classmethod
     def available(cls) -> bool:
-        import importlib.util
-
         return all(importlib.util.find_spec(mod) is not None for mod in cls.requires)
 
 
@@ -375,8 +376,6 @@ class CallOp(Op):
         assert cls.function is not None
         module, _sep, name = cls.function.rpartition(".")
         namespace = {"pd": "pandas"}
-        import importlib
-
         obj: Any = importlib.import_module(namespace.get(module, module))
         return getattr(obj, name)
 

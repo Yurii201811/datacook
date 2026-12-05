@@ -8,25 +8,31 @@ Probers are conservative by design: standard files return default parameters so 
 code stays clean and idiomatic.
 """
 
-import bz2
 import codecs
 from collections import Counter
-from compression import zstd
 import contextlib
-import csv
 from dataclasses import dataclass
-import gzip
-import importlib.util
 import io
-import json
-import lzma
 import math
 import pathlib
 import re
-import sqlite3
 from typing import Any, Literal
-import zipfile
-import zlib
+lazy import bz2
+lazy from compression import zstd
+lazy import csv
+lazy import gzip
+lazy import importlib.util
+lazy import json
+lazy import lzma
+lazy import sqlite3
+lazy import zipfile
+lazy import zlib
+
+lazy import openpyxl
+lazy import pandas as pd
+lazy import pyarrow as pa
+lazy from pyarrow import ipc
+lazy import pyarrow.parquet as pq
 
 
 SAMPLE_BYTES = 65_536
@@ -1140,8 +1146,6 @@ def detect_excel(  # noqa: PLR0911
     )
     if use_openpyxl and importlib.util.find_spec("openpyxl") is not None:
         try:
-            import openpyxl
-
             wb = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
             try:
                 names = tuple(wb.sheetnames)
@@ -1177,8 +1181,6 @@ def detect_excel(  # noqa: PLR0911
 
     # Generic pandas.ExcelFile fallback (.xls, .xlsb, .ods, calamine).
     try:
-        import pandas as pd
-
         with pd.ExcelFile(file_path, engine=engine) as xf:
             names = tuple(str(n) for n in xf.sheet_names)
             if not names:
@@ -1212,8 +1214,6 @@ def detect_parquet(path: str | pathlib.Path) -> TabularFileDetection:
     if not file_path.is_file():
         return TabularFileDetection()
     try:
-        import pyarrow.parquet as pq
-
         pf = pq.ParquetFile(file_path)
         names = tuple(pf.schema_arrow.names)
         num_rows = pf.metadata.num_rows if pf.metadata is not None else None
@@ -1228,9 +1228,6 @@ def detect_feather(path: str | pathlib.Path) -> TabularFileDetection:
     if not file_path.is_file():
         return TabularFileDetection()
     try:
-        import pyarrow as pa
-        from pyarrow import ipc
-
         with pa.memory_map(str(file_path), "r") as source:
             reader = ipc.open_file(source)
             names = tuple(reader.schema.names)

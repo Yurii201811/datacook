@@ -16,9 +16,9 @@ Dialogs are replaceable hooks on `RecipeController` (`ask_text`, `ask_paths`,
 `ask_save_path`, `ask_targets`, `confirm`), so tests run without modal dialogs.
 """
 
-import html
 import pathlib
 from typing import TYPE_CHECKING, Any
+lazy import html
 
 from prettyqt.qt import QtCore, QtGui, QtWidgets
 
@@ -26,6 +26,9 @@ from datacook.app.uimodules import DockSpec
 from datacook.engine import recipes
 from datacook.engine.recipes import RecipeError, RecipeLibrary
 from datacook.i18n import _
+lazy from datacook.app.docks.nodetree import node_label
+lazy from datacook.core.application import DATA_DIR
+lazy from datacook.engine.formats import FormatRegistry
 
 
 if TYPE_CHECKING:
@@ -42,8 +45,6 @@ PATH_ROLE = QtCore.Qt.ItemDataRole.UserRole + 1
 
 
 def default_folder() -> pathlib.Path:
-    from datacook.core.application import DATA_DIR
-
     return DATA_DIR / "recipes"
 
 
@@ -80,8 +81,6 @@ class RecipeController(QtCore.QObject):
         self.app.notify(str(error), "error", node_id)
 
     def _label(self, nid: str) -> str:
-        from datacook.app.docks.nodetree import node_label
-
         return node_label(self.app.session, nid)
 
     # --- creating ----------------------------------------------------------------------
@@ -214,8 +213,6 @@ class RecipeController(QtCore.QObject):
     ) -> list[str] | None:
         """An import recipe once per file: one new root (+ the recipe's steps) each."""
         if paths is None:
-            from datacook.engine.formats import FormatRegistry
-
             exts = sorted({
                 e
                 for op in FormatRegistry(self.app.session.registry).readers()
@@ -345,8 +342,6 @@ class TargetDialog(QtWidgets.QDialog):
 
     def __init__(self, app: AppController, recipe: Recipe, parent: QtWidgets.QWidget | None):
         super().__init__(parent)
-        from datacook.app.docks.nodetree import node_label
-
         self.setWindowTitle(str(_("Apply recipe {name}")).format(name=recipe.name))
         self.list = QtWidgets.QListWidget(self)
         for node in app.session.nodes():

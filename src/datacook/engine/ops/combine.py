@@ -1,9 +1,10 @@
 """Ops combining frames or rows: merge (two inputs), concat (two or more), group-by aggregate."""
 
-import ast
 from typing import TYPE_CHECKING, Any, Literal
+lazy import ast
 
 from pydantic import Field
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -86,8 +87,6 @@ class Concat(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         return pd.concat(list(inputs), **cls._kwargs(params))
 
     @classmethod

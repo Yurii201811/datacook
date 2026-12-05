@@ -1,11 +1,12 @@
 """Value ops on all or some columns: absolute values, clip, replace."""
 
-import ast
-import math
 from typing import TYPE_CHECKING, Any
+lazy import ast
+lazy import math
 
 import pydantic
 from pydantic import Field
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -95,8 +96,6 @@ class ReplaceValues(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         old, new = cls._call(params)
         return inputs[0].replace(old, pd.NA if new is None else new)
 

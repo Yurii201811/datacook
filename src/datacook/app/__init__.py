@@ -8,6 +8,9 @@ Start with `README.md` in this folder.
 
 from typing import TYPE_CHECKING
 
+lazy from datacook import allocator
+lazy from datacook.app.application import main as run
+
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -15,9 +18,5 @@ if TYPE_CHECKING:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """GUI entry point: set up the allocators before pyarrow is imported, then start."""
-    from datacook import allocator
-
     allocator.configure()
-    from datacook.app.application import main as run
-
     return run(argv)

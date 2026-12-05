@@ -39,17 +39,17 @@ Event and threading contract (the app's views build on this):
   parent was edited or removed after the request was made.
 """
 
-import concurrent.futures
 from dataclasses import dataclass
 import logging
 import os
 import threading
 from typing import TYPE_CHECKING, Any, Self
+lazy import concurrent.futures
 
-from datacook.engine import codegen, frames, node as node_mod
-from datacook.engine.cache import FrameCache
 from datacook.engine.events import Event, EventKind
-from datacook.engine.ops import OpError, default_ops
+lazy from datacook.engine import codegen, frames, node as node_mod, parser, restructure
+lazy from datacook.engine.cache import FrameCache
+lazy from datacook.engine.ops import OpError, default_ops
 
 
 if TYPE_CHECKING:
@@ -464,8 +464,6 @@ class Session:
         Raises `restructure.StepError` for sources, merges and (when the parent's schema is
         known) children that use columns the parent does not have.
         """
-        from datacook.engine import restructure
-
         parent = restructure.check_remove_step(self, node_id)
         node = self[node_id]
         for child in self.children(node_id):
@@ -727,8 +725,6 @@ class Session:
 
     def import_script(self, text: str) -> list[Node]:
         """Parse a script (see `parser.parse`) and add its steps as new nodes."""
-        from datacook.engine import parser
-
         parsed = parser.parse(text, self.registry)
         created: list[Node] = []
         for step in parsed.steps:

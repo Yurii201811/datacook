@@ -6,11 +6,12 @@ The old pandastools accessor ops (`index_to_secs`, `detect_gaps`, `tolerance_ban
 plain pandas expressions here. See `datacook.engine.timecol` for the time column.
 """
 
-import ast
-import keyword
 from typing import TYPE_CHECKING, Any, Literal, Self
+lazy import ast
+lazy import keyword
 
 from pydantic import Field, model_validator
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -21,8 +22,6 @@ from datacook.i18n import N_, _
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-    import pandas as pd
 
     from datacook.engine.frames import Frame
 
@@ -53,8 +52,6 @@ class SetTimeColumn(base.Op):
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         frame = inputs[0]
         _check_column(frame, params.time_column)
-        import pandas as pd
-
         dtype = frame[params.time_column].dtype
         if not (is_datetime(str(dtype)) or pd.api.types.is_numeric_dtype(dtype)):
             msg = f"{params.time_column!r} is {dtype}: convert it to date / time first"
@@ -124,8 +121,6 @@ class Resample(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _check_column(frame, params.time_column)
         if params.by:
@@ -373,8 +368,6 @@ class DetectGaps(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _check_column(frame, params.time_column)
         gap = pd.Timedelta(params.max_gap) if isinstance(params.max_gap, str) else params.max_gap

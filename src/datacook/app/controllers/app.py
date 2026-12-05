@@ -4,10 +4,10 @@ This is the object every dock / widget gets (`create(app, window)`); see
 `datacook/app/README.md` for what docks use.
 """
 
-import concurrent.futures
 from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Literal
+lazy import concurrent.futures
 
 from prettyqt.qt import QtCore
 
@@ -19,6 +19,7 @@ from datacook.app.controllers.preview import PreviewController
 from datacook.app.jobs import JobRunner
 from datacook.app.pins import PinBook
 from datacook.app.state import AppState
+lazy from datacook.engine import Session
 
 
 if TYPE_CHECKING:
@@ -56,8 +57,6 @@ class AppController(QtCore.QObject):
         self._compute: concurrent.futures.ThreadPoolExecutor | None = None
         self._owns_session = session is None
         if session is None:
-            from datacook.engine import Session
-
             self._compute = concurrent.futures.ThreadPoolExecutor(
                 max_workers=settings.compute_threads, thread_name_prefix="datacook-compute"
             )

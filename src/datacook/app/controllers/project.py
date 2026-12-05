@@ -19,21 +19,21 @@ Every dialog is a replaceable hook (`ask_open_path`, `ask_save_path`, `confirm_d
 without modal dialogs.
 """
 
-import json
 import pathlib
 from typing import TYPE_CHECKING, Any, Literal, cast
-import uuid
+lazy import json
+lazy import uuid
 
 from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook import i18n
-from datacook.app.widgets.paramsform import ParamsForm
-from datacook.app.widgets.readerdialog import ReaderDialog
-from datacook.app.widgets.sampledialog import SampleDatasetDialog
-from datacook.engine import project
-from datacook.engine.formats import COMPRESSION_EXTENSIONS, FormatRegistry
-from datacook.engine.ops.sources import ReadVegaDataset
 from datacook.i18n import _
+lazy from datacook.app.widgets.paramsform import ParamsForm
+lazy from datacook.app.widgets.readerdialog import ReaderDialog
+lazy from datacook.app.widgets.sampledialog import SampleDatasetDialog
+lazy from datacook.engine import project
+lazy from datacook.engine.formats import COMPRESSION_EXTENSIONS, FormatRegistry
+lazy from datacook.engine.ops.sources import ReadVegaDataset
 
 
 if TYPE_CHECKING:

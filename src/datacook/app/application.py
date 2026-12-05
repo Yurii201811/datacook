@@ -13,14 +13,17 @@ import pathlib
 import sys
 from typing import TYPE_CHECKING
 
-from prettyqt.custom_widgets.pydanticform import PydanticForm
 from prettyqt.qt import QtCore, QtGui, QtWidgets
+lazy from prettyqt.custom_widgets.pydanticform import PydanticForm
 
 from datacook import allocator, i18n
 from datacook.app.controllers import AppController
 from datacook.app.mainwindow import MainWindow
 from datacook.app.settings import AppSettings
 from datacook.i18n import _
+lazy from datacook.app.controllers.project import PROJECT_SUFFIX, ProjectController
+lazy from datacook.app.docks.recipes import RecipeController
+lazy from datacook.engine.recipes import SUFFIX as RECIPE_SUFFIX
 
 
 if TYPE_CHECKING:
@@ -138,10 +141,6 @@ def create_window(settings: AppSettings | None = None) -> MainWindow:
 
 def open_paths(window: MainWindow, paths: Sequence[str]) -> None:
     """Command line files: open a project, import a recipe, or read a data file (dialog)."""
-    from datacook.app.controllers.project import PROJECT_SUFFIX, ProjectController
-    from datacook.app.docks.recipes import RecipeController
-    from datacook.engine.recipes import SUFFIX as RECIPE_SUFFIX
-
     project = window.project
     if not isinstance(project, ProjectController):
         return

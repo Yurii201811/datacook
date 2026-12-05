@@ -22,10 +22,10 @@ Adds DataCook-specific capabilities on top of `prettyqt.custom_widgets.PydanticF
 """
 
 from dataclasses import replace
-import json
 import types
 import typing
 from typing import TYPE_CHECKING, Any, Union, get_args, get_origin
+lazy import json
 
 from prettyqt.custom_widgets.pydanticform import (
     FieldSpec,
@@ -35,8 +35,9 @@ from prettyqt.custom_widgets.pydanticform import (
 )
 from prettyqt.qt import QtCore, QtWidgets
 
-from datacook.app.widgets.columnchooser import ColumnsChooser
+from datacook.app.widgets.columnchooser import ColumnMapEditor, ColumnsChooser, FileEdit
 from datacook.i18n import N_
+lazy from datacook.engine.ops.sources import vega_catalog
 
 
 if TYPE_CHECKING:
@@ -521,8 +522,6 @@ class ParamsForm(PydanticForm):
         if widget_name == "file_columns":
             return FileColumnsEditor()
         if widget_name == "vega_dataset":
-            from datacook.engine.ops.sources import vega_catalog
-
             presets = [[item.name, item.name] for item in vega_catalog()]
             return PresetChoiceEditor(presets, editable=True)
         if "presets" in hints:
@@ -547,15 +546,8 @@ class ParamsForm(PydanticForm):
             inner.set_none_label(self._tr(inner.raw_none_label))
         elif isinstance(inner, HeaderRowEditor):
             inner.retranslate(self._tr)
-        else:
-            from datacook.app.widgets.columnchooser import (
-                ColumnMapEditor,
-                ColumnsChooser,
-                FileEdit,
-            )
-
-            if isinstance(inner, (ColumnsChooser, ColumnMapEditor, FileEdit)):
-                inner.retranslate()
+        elif isinstance(inner, (ColumnsChooser, ColumnMapEditor, FileEdit)):
+            inner.retranslate()
 
     def retranslate(self) -> None:
         super().retranslate()
