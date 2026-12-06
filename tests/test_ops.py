@@ -154,8 +154,8 @@ GOLDEN = {
         ').reset_index(names="column")'
     ),
     "corrwith": (
-        "df = df.corrwith(\n"
-        "    df_right,\n"
+        "df = df.reset_index(drop=True).corrwith(\n"
+        "    df_right.reset_index(drop=True),\n"
         "    drop=True,\n"
         "    numeric_only=True,\n"
         ').rename_axis("column").reset_index(name="correlation")'

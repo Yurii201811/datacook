@@ -39,17 +39,17 @@ Event and threading contract (the app's views build on this):
   parent was edited or removed after the request was made.
 """
 
-import concurrent.futures
 from dataclasses import dataclass
 import logging
 import os
 import threading
 from typing import TYPE_CHECKING, Any, Self
+lazy import concurrent.futures
 
-from datacook.engine import codegen, frames, node as node_mod
-from datacook.engine.cache import FrameCache
 from datacook.engine.events import Event, EventKind
-from datacook.engine.ops import OpError, default_ops
+lazy from datacook.engine import codegen, frames, node as node_mod, parser, restructure
+lazy from datacook.engine.cache import FrameCache
+lazy from datacook.engine.ops import OpError, default_ops
 
 
 if TYPE_CHECKING:
@@ -183,15 +183,18 @@ class Session:
         self._callbacks: tuple[Callback, ...] = ()
         self._executor = executor
         self._own_executor = False
+        self._closed = False
 
     # --- lifecycle ---------------------------------------------------------------------
     def close(self) -> None:
         with self._lock:
+            self._closed = True
             executor, own = self._executor, self._own_executor
             self._executor, self._own_executor = None, False
-            self._cache.clear()
         if executor is not None and own:
             executor.shutdown(wait=True, cancel_futures=True)
+        with self._lock:
+            self._cache.clear()
 
     def __enter__(self) -> Self:
         return self
@@ -461,8 +464,6 @@ class Session:
         Raises `restructure.StepError` for sources, merges and (when the parent's schema is
         known) children that use columns the parent does not have.
         """
-        from datacook.engine import restructure
-
         parent = restructure.check_remove_step(self, node_id)
         node = self[node_id]
         for child in self.children(node_id):
@@ -498,7 +499,7 @@ class Session:
     def is_cached(self, node_id: str) -> bool:
         with self._lock:
             node = self._nodes.get(node_id)
-            return node is not None and self._cache.get(node_id, node.generation) is not None
+            return node is not None and self._cache.has(node_id, node.generation)
 
     def pin(self, node_id: str) -> None:
         """Keep the node's frame in the cache (counted pins)."""
@@ -578,44 +579,53 @@ class Session:
             if inflight.error is not None:
                 raise inflight.error
             # the computing thread was cancelled: look again (and maybe compute ourselves)
+        completed = False
         try:
-            frame = self._compute(node, token)
-        except Cancelled:
-            self._abandon(node_id, inflight)
-            raise
-        except Exception as e:
+            try:
+                frame = self._compute(node, token)
+                # measure outside the lock (walks every column / buffer)
+                buffers = frames.buffers(frame)
+                summary = frames.summary(frame, buffers)
+            except Cancelled:
+                self._abandon(node_id, inflight)
+                completed = True
+                raise
+            except Exception as e:
+                with self._lock:
+                    fresh = self._is_current(node)
+                    if fresh:
+                        self._errors[node_id] = (node.generation, e)
+                    inflight.error = e
+                    self._release(node_id, inflight)
+                inflight.done.set()
+                completed = True
+                if fresh:
+                    self._emit(Event(EventKind.ERROR, (node_id,), node.generation, e))
+                raise
+            except BaseException:  # SystemExit from custom code, KeyboardInterrupt, ...
+                self._abandon(node_id, inflight)
+                completed = True
+                raise
+            evicted: list[str] = []
             with self._lock:
+                # cache the result *before* waiters wake up, in one locked section with
+                # releasing the in-flight entry, so nobody sees neither and computes again
                 fresh = self._is_current(node)
                 if fresh:
-                    self._errors[node_id] = (node.generation, e)
-                inflight.error = e
+                    evicted = self._cache.put(node_id, node.generation, frame, buffers)
+                    self._summaries[node_id] = (node.generation, summary)
+                    self._errors.pop(node_id, None)
+                inflight.frame = frame
                 self._release(node_id, inflight)
             inflight.done.set()
+            completed = True
             if fresh:
-                self._emit(Event(EventKind.ERROR, (node_id,), node.generation, e))
-            raise
-        except BaseException:  # SystemExit from custom code, KeyboardInterrupt, ...
-            self._abandon(node_id, inflight)
-            raise
-        # measure outside the lock (walks every column / buffer)
-        buffers = frames.buffers(frame)
-        summary = frames.summary(frame, buffers)
-        evicted: list[str] = []
-        with self._lock:
-            # cache the result *before* waiters wake up, in one locked section with
-            # releasing the in-flight entry, so nobody sees neither and computes again
-            fresh = self._is_current(node)
-            if fresh:
-                evicted = self._cache.put(node_id, node.generation, frame, buffers)
-                self._summaries[node_id] = (node.generation, summary)
-                self._errors.pop(node_id, None)
-            inflight.frame = frame
-            self._release(node_id, inflight)
-        inflight.done.set()
-        if fresh:
-            self._emit(Event(EventKind.MATERIALIZED, (node_id,), node.generation))
-        self._emit_evicted(evicted)
-        return frame
+                self._emit(Event(EventKind.MATERIALIZED, (node_id,), node.generation))
+            self._emit_evicted(evicted)
+            return frame
+        finally:
+            if not completed:
+                self._abandon(node_id, inflight)
 
     def _compute(self, node: Node, token: _Token | None) -> Frame:
         inputs = [self._materialize(p, token) for p in node.parents]
@@ -624,6 +634,8 @@ class Session:
         return self._apply(node.record, inputs)
 
     def _is_current(self, node: Node) -> bool:
+        if self._closed:
+            return False
         current = self._nodes.get(node.id)
         return current is not None and current.generation == node.generation
 
@@ -677,7 +689,10 @@ class Session:
         if token is not None:
             token.check()
         result = self._apply(record, inputs)
-        return result if head is None else frames.window(result, 0, head)
+        if head is None:
+            return result
+        sliced = frames.window(result, 0, head)
+        return frames.compact(sliced) if len(result) > head else sliced
 
     def request_evaluate(
         self,
@@ -710,8 +725,6 @@ class Session:
 
     def import_script(self, text: str) -> list[Node]:
         """Parse a script (see `parser.parse`) and add its steps as new nodes."""
-        from datacook.engine import parser
-
         parsed = parser.parse(text, self.registry)
         created: list[Node] = []
         for step in parsed.steps:

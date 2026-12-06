@@ -9,7 +9,7 @@ from datacook.engine import Session
 
 
 # App (Qt) tests live in tests/app/. They are skipped where Qt is not installed, e.g. the
-# free-threaded (3.14t) CI job: PySide6 / PyQt6 have no cp314t wheels yet.
+# free-threaded (3.15t) CI job: PySide6 / PyQt6 have no cp315t wheels yet.
 collect_ignore = [] if importlib.util.find_spec("PySide6") else ["app"]
 
 

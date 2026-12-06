@@ -5,10 +5,11 @@ Results have no index (like every frame here): row labels become columns
 text (`.rename(columns=str)`), so later steps can name them.
 """
 
-import ast
 from typing import TYPE_CHECKING, Any, Literal
+lazy import ast
 
 from pydantic import Field
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -120,8 +121,6 @@ class Crosstab(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         index = [frame[c] for c in params.index]
         result = pd.crosstab(index, frame[params.columns], **cls._kwargs(params))

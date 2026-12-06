@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 1.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 00:30+0100\n"
+"POT-Creation-Date: 2026-12-05 00:41+0100\n"
 "PO-Revision-Date: 2026-11-25 12:00+0100\n"
 "Last-Translator: Philipp Temminghoff <philipptemminghoff@gmail.com>\n"
 "Language-Team: Philipp Temminghoff <philipptemminghoff@gmail.com>\n"
@@ -17,49 +17,50 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: pygettext.py 1.5\n"
 
-#: datacook/app/actions.py:168
+#: datacook/app/actions.py:164
 msgid "needs the extra {extra!r}"
 msgstr "benötigt das Extra {extra!r}"
 
-#: datacook/app/actions.py:175
+#: datacook/app/actions.py:171
 msgid "Command palette…"
 msgstr "Befehlspalette…"
 
-#: datacook/app/actions.py:176
+#: datacook/app/actions.py:172
 msgid "Edit step…"
 msgstr "Schritt bearbeiten…"
 
-#: datacook/app/actions.py:177
+#: datacook/app/actions.py:173
 msgid "Cancel preview"
 msgstr "Vorschau abbrechen"
 
-#: datacook/app/actions.py:178
+#: datacook/app/actions.py:174
 msgid "Search operations…"
 msgstr "Operationen suchen…"
 
-#: datacook/app/actions.py:210 datacook/app/controllers/project.py:220
-#: datacook/app/controllers/project.py:251
+#: datacook/app/actions.py:194 datacook/app/controllers/project.py:230
+#: datacook/app/controllers/project.py:250
+#: datacook/app/controllers/project.py:292
 msgid "{title} needs the extra {extra!r}"
 msgstr "{title} benötigt das Extra {extra!r}"
 
-#: datacook/app/actions.py:219
+#: datacook/app/actions.py:203
 msgid "Select a step first: the new step is added after it."
 msgstr "Zuerst einen Schritt auswählen: der neue Schritt wird danach angefügt."
 
-#: datacook/app/actions.py:226
+#: datacook/app/actions.py:210
 #, python-brace-format
 msgid "{title} needs a second table."
 msgstr "{title} benötigt eine zweite Tabelle."
 
-#: datacook/app/actions.py:240
+#: datacook/app/actions.py:224
 msgid "Ops with more than two inputs are not supported yet."
 msgstr "Operationen mit mehr als zwei Eingaben werden noch nicht unterstützt."
 
-#: datacook/app/actions.py:258
+#: datacook/app/actions.py:242
 msgid "Second table (right side):"
 msgstr "Zweite Tabelle (rechte Seite):"
 
-#: datacook/app/actions.py:273
+#: datacook/app/actions.py:257
 msgid "Tables to add after the current one:"
 msgstr "Tabellen, die nach der aktuellen angehängt werden:"
 
@@ -75,13 +76,13 @@ msgstr "Systemstandard"
 msgid "Add step"
 msgstr "Schritt hinzufügen"
 
-#: datacook/app/commands.py:93 datacook/app/docks/nodetree.py:450
-#: datacook/app/docks/nodetree.py:458
+#: datacook/app/commands.py:93 datacook/app/docks/nodetree.py:470
+#: datacook/app/docks/nodetree.py:478
 msgid "Delete step"
 msgstr "Schritt löschen"
 
-#: datacook/app/commands.py:120 datacook/app/docks/nodetree.py:452
-#: datacook/app/docks/nodetree.py:459
+#: datacook/app/commands.py:120 datacook/app/docks/nodetree.py:472
+#: datacook/app/docks/nodetree.py:479
 msgid "Delete step (keep following steps)"
 msgstr "Schritt löschen (folgende Schritte behalten)"
 
@@ -105,224 +106,233 @@ msgstr "vollständiges Ergebnis wird berechnet…"
 msgid "updating…"
 msgstr "wird aktualisiert…"
 
-#: datacook/app/controllers/project.py:129
-#: datacook/app/controllers/project.py:171 datacook/engine/formats.py:108
+#: datacook/app/controllers/project.py:133
+#: datacook/app/controllers/project.py:175 datacook/engine/formats.py:439
 msgid "DataCook project"
 msgstr "DataCook-Projekt"
 
-#: datacook/app/controllers/project.py:130
+#: datacook/app/controllers/project.py:134
 msgid "Open project"
 msgstr "Projekt öffnen"
 
-#: datacook/app/controllers/project.py:141
-#: datacook/app/controllers/project.py:151
+#: datacook/app/controllers/project.py:145
+#: datacook/app/controllers/project.py:155
 #, python-brace-format
 msgid "Cannot open {path}: {error}"
 msgstr "{path} kann nicht geöffnet werden: {error}"
 
-#: datacook/app/controllers/project.py:161
+#: datacook/app/controllers/project.py:165
 #, python-brace-format
 msgid "Opened {path}"
 msgstr "{path} geöffnet"
 
-#: datacook/app/controllers/project.py:172
+#: datacook/app/controllers/project.py:176
 msgid "Save project"
 msgstr "Projekt speichern"
 
-#: datacook/app/controllers/project.py:185
+#: datacook/app/controllers/project.py:189
 #, python-brace-format
 msgid "Cannot save {path}: {error}"
 msgstr "{path} kann nicht gespeichert werden: {error}"
 
-#: datacook/app/controllers/project.py:191
+#: datacook/app/controllers/project.py:195
 #, python-brace-format
 msgid "Saved {path}"
 msgstr "{path} gespeichert"
 
-#: datacook/app/controllers/project.py:203
+#: datacook/app/controllers/project.py:213
 msgid "needs"
 msgstr "benötigt"
 
-#: datacook/app/controllers/project.py:205 datacook/app/docks/recipes.py:224
+#: datacook/app/controllers/project.py:215 datacook/app/docks/recipes.py:224
 msgid "All data files"
 msgstr "Alle Datendateien"
 
-#: datacook/app/controllers/project.py:210
+#: datacook/app/controllers/project.py:220
 msgid "Open data file"
 msgstr "Datendatei öffnen"
 
-#: datacook/app/controllers/project.py:217 datacook/engine/recipes.py:412
+#: datacook/app/controllers/project.py:227 datacook/engine/recipes.py:425
 #, python-brace-format
 msgid "No reader for {suffix} files"
 msgstr "Kein Leser für {suffix}-Dateien"
 
-#: datacook/app/controllers/project.py:247
-#: datacook/app/controllers/project.py:292
+#: datacook/app/controllers/project.py:288
+#: datacook/app/controllers/project.py:344
 msgid "Select a step to export."
 msgstr "Einen Schritt zum Exportieren auswählen."
 
-#: datacook/app/controllers/project.py:257
-#: datacook/app/controllers/project.py:365
+#: datacook/app/controllers/project.py:298
+#: datacook/app/controllers/project.py:417
 #, python-brace-format
 msgid "Export {title}"
 msgstr "{title} exportieren"
 
-#: datacook/app/controllers/project.py:275
-#: datacook/app/controllers/project.py:308
+#: datacook/app/controllers/project.py:313
+#, python-brace-format
+msgid "Export to {path} is already running."
+msgstr "Export nach {path} läuft bereits."
+
+#: datacook/app/controllers/project.py:327
+#: datacook/app/controllers/project.py:360
 #, python-brace-format
 msgid "Export to {path} failed: {error}"
 msgstr "Export nach {path} fehlgeschlagen: {error}"
 
-#: datacook/app/controllers/project.py:278
-#: datacook/app/controllers/project.py:311
+#: datacook/app/controllers/project.py:330
+#: datacook/app/controllers/project.py:363
 #, python-brace-format
 msgid "Exported {path}"
 msgstr "{path} exportiert"
 
-#: datacook/app/controllers/project.py:296
+#: datacook/app/controllers/project.py:348
 msgid "Export script"
 msgstr "Skript exportieren"
 
-#: datacook/app/controllers/project.py:296 datacook/engine/formats.py:92
+#: datacook/app/controllers/project.py:348 datacook/engine/formats.py:423
 msgid "Python script"
 msgstr "Python-Skript"
 
-#: datacook/app/controllers/project.py:320
+#: datacook/app/controllers/project.py:372
 msgid "Discard the unsaved changes of this project?"
 msgstr "Die ungespeicherten Änderungen dieses Projekts verwerfen?"
 
-#: datacook/app/controllers/project.py:332
+#: datacook/app/controllers/project.py:384
 msgid "Save the changes of this project before closing?"
 msgstr "Die Änderungen dieses Projekts vor dem Schließen speichern?"
 
-#: datacook/app/controllers/project.py:397
+#: datacook/app/controllers/project.py:507
 msgid "&New project"
 msgstr "&Neues Projekt"
 
-#: datacook/app/controllers/project.py:398
+#: datacook/app/controllers/project.py:508
 msgid "&Open project…"
 msgstr "Projekt ö&ffnen…"
 
-#: datacook/app/controllers/project.py:399
-#: datacook/app/controllers/project.py:431
+#: datacook/app/controllers/project.py:509
+#: datacook/app/controllers/project.py:543
 msgid "Open &recent"
 msgstr "&Zuletzt geöffnet"
 
-#: datacook/app/controllers/project.py:400
+#: datacook/app/controllers/project.py:510
 msgid "&Save project"
 msgstr "Projekt &speichern"
 
-#: datacook/app/controllers/project.py:401
+#: datacook/app/controllers/project.py:511
 msgid "Save project &as…"
 msgstr "Projekt speichern &unter…"
 
-#: datacook/app/controllers/project.py:402
+#: datacook/app/controllers/project.py:512
 msgid "Open &data file…"
 msgstr "&Datendatei öffnen…"
 
-#: datacook/app/controllers/project.py:403
-#: datacook/app/controllers/project.py:432
+#: datacook/app/controllers/project.py:513
+msgid "Open &sample dataset…"
+msgstr "&Beispieldatensatz öffnen…"
+
+#: datacook/app/controllers/project.py:514
+#: datacook/app/controllers/project.py:544
 msgid "&Export"
 msgstr "&Exportieren"
 
-#: datacook/app/controllers/project.py:413
+#: datacook/app/controllers/project.py:524
 msgid "Python script…"
 msgstr "Python-Skript…"
 
-#: datacook/app/docks/code.py:168 datacook/app/docks/schema.py:63
+#: datacook/app/docks/code.py:205 datacook/app/docks/schema.py:63
 #: datacook/engine/categories.py:30 datacook/engine/ops/code.py:38
 msgid "Code"
 msgstr "Code"
 
-#: datacook/app/docks/dataview.py:186
+#: datacook/app/docks/dataview.py:197
 #, python-brace-format
 msgid "Could not add the sort step: {error}"
 msgstr "Sortierschritt konnte nicht hinzugefügt werden: {error}"
 
-#: datacook/app/docks/dataview.py:194
+#: datacook/app/docks/dataview.py:205
 msgid "Sort ascending (display only)"
 msgstr "Aufsteigend sortieren (nur Anzeige)"
 
-#: datacook/app/docks/dataview.py:196
+#: datacook/app/docks/dataview.py:207
 msgid "Sort descending (display only)"
 msgstr "Absteigend sortieren (nur Anzeige)"
 
-#: datacook/app/docks/dataview.py:198
+#: datacook/app/docks/dataview.py:209
 msgid "Clear display sort"
 msgstr "Anzeigesortierung aufheben"
 
-#: datacook/app/docks/dataview.py:205
+#: datacook/app/docks/dataview.py:216
 msgid "Add as sort step"
 msgstr "Als Sortierschritt hinzufügen"
 
-#: datacook/app/docks/dataview.py:241
+#: datacook/app/docks/dataview.py:253
 msgid "No step selected"
 msgstr "Kein Schritt ausgewählt"
 
-#: datacook/app/docks/dataview.py:242
+#: datacook/app/docks/dataview.py:254
 msgid "Open a data file or select a step in the tree."
 msgstr "Eine Datendatei öffnen oder einen Schritt im Baum auswählen."
 
-#: datacook/app/docks/dataview.py:245
+#: datacook/app/docks/dataview.py:257
 msgid "No preview"
 msgstr "Keine Vorschau"
 
-#: datacook/app/docks/dataview.py:247
+#: datacook/app/docks/dataview.py:259
 msgid "Computing…"
 msgstr "Wird berechnet…"
 
-#: datacook/app/docks/dataview.py:249
+#: datacook/app/docks/dataview.py:261
 msgid "Recomputing…"
 msgstr "Wird neu berechnet…"
 
-#: datacook/app/docks/dataview.py:252
+#: datacook/app/docks/dataview.py:264
 msgid "Not in memory"
 msgstr "Nicht im Speicher"
 
-#: datacook/app/docks/dataview.py:254
+#: datacook/app/docks/dataview.py:266
 msgid "Recompute"
 msgstr "Neu berechnen"
 
-#: datacook/app/docks/dataview.py:263
+#: datacook/app/docks/dataview.py:275
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: datacook/app/docks/dataview.py:263
+#: datacook/app/docks/dataview.py:275
 #, python-brace-format
 msgid "Step {name} failed"
 msgstr "Schritt {name} fehlgeschlagen"
 
-#: datacook/app/docks/dataview.py:267
+#: datacook/app/docks/dataview.py:279
 msgid "Go to step"
 msgstr "Zum Schritt"
 
-#: datacook/app/docks/dataview.py:268
+#: datacook/app/docks/dataview.py:280
 msgid "Retry"
 msgstr "Erneut versuchen"
 
-#: datacook/app/docks/dataview.py:279
+#: datacook/app/docks/dataview.py:291
 msgid "Last known shape: {rows:,} rows × {columns} columns"
 msgstr "Zuletzt bekannte Größe: {rows:,} Zeilen × {columns} Spalten"
 
-#: datacook/app/docks/dataview.py:293
+#: datacook/app/docks/dataview.py:305
 msgid "Preview (first rows)"
 msgstr "Vorschau (erste Zeilen)"
 
-#: datacook/app/docks/dataview.py:295
+#: datacook/app/docks/dataview.py:307
 msgid "Sorting…"
 msgstr "Wird sortiert…"
 
-#: datacook/app/docks/dataview.py:299
+#: datacook/app/docks/dataview.py:311
 #, python-brace-format
 msgid "Sorted by {column} {arrow} (display only)"
 msgstr "Sortiert nach {column} {arrow} (nur Anzeige)"
 
-#: datacook/app/docks/dataview.py:347
+#: datacook/app/docks/dataview.py:359
 #, python-brace-format
 msgid "Sorting failed: {error}"
 msgstr "Sortieren fehlgeschlagen: {error}"
 
-#: datacook/app/docks/dataview.py:369
+#: datacook/app/docks/dataview.py:381
 msgid "Data"
 msgstr "Daten"
 
@@ -342,27 +352,27 @@ msgstr "Warnung"
 msgid "Error"
 msgstr "Fehler"
 
-#: datacook/app/docks/messages.py:113
+#: datacook/app/docks/messages.py:125
 msgid "Level"
 msgstr "Stufe"
 
-#: datacook/app/docks/messages.py:113
+#: datacook/app/docks/messages.py:125
 msgid "Message"
 msgstr "Meldung"
 
-#: datacook/app/docks/messages.py:113
+#: datacook/app/docks/messages.py:125
 msgid "Time"
 msgstr "Zeit"
 
-#: datacook/app/docks/messages.py:311
+#: datacook/app/docks/messages.py:325
 msgid "Level:"
 msgstr "Stufe:"
 
-#: datacook/app/docks/messages.py:312
+#: datacook/app/docks/messages.py:326
 msgid "Clear"
 msgstr "Leeren"
 
-#: datacook/app/docks/messages.py:329
+#: datacook/app/docks/messages.py:343
 msgid "Messages"
 msgstr "Meldungen"
 
@@ -394,84 +404,85 @@ msgstr "Größe"
 msgid "Step"
 msgstr "Schritt"
 
-#: datacook/app/docks/nodetree.py:299
+#: datacook/app/docks/nodetree.py:319
 #, python-brace-format
 msgid "Upstream error in step {name}"
 msgstr "Fehler im vorherigen Schritt {name}"
 
-#: datacook/app/docks/nodetree.py:393
+#: datacook/app/docks/nodetree.py:413
 #, python-brace-format
 msgid "Rename failed: {error}"
 msgstr "Umbenennen fehlgeschlagen: {error}"
 
-#: datacook/app/docks/nodetree.py:447 datacook/app/docks/nodetree.py:455
+#: datacook/app/docks/nodetree.py:467 datacook/app/docks/nodetree.py:475
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: datacook/app/docks/nodetree.py:448 datacook/app/docks/nodetree.py:456
+#: datacook/app/docks/nodetree.py:468 datacook/app/docks/nodetree.py:476
 msgid "Comment…"
 msgstr "Kommentar…"
 
-#: datacook/app/docks/nodetree.py:449 datacook/app/docks/nodetree.py:457
+#: datacook/app/docks/nodetree.py:469 datacook/app/docks/nodetree.py:477
 msgid "Branch from here"
 msgstr "Von hier verzweigen"
 
-#: datacook/app/docks/nodetree.py:508
+#: datacook/app/docks/nodetree.py:528
 #, python-brace-format
 msgid "Add a step to branch from {name}"
 msgstr "Einen Schritt hinzufügen, um von {name} zu verzweigen"
 
-#: datacook/app/docks/nodetree.py:523
+#: datacook/app/docks/nodetree.py:543
 msgid "Comment"
 msgstr "Kommentar"
 
-#: datacook/app/docks/nodetree.py:579
+#: datacook/app/docks/nodetree.py:599
 msgid "Steps"
 msgstr "Schritte"
 
-#: datacook/app/docks/params.py:140 datacook/app/docks/params.py:292
+#: datacook/app/docks/params.py:141 datacook/app/docks/params.py:290
 msgid "Apply"
 msgstr "Anwenden"
 
-#: datacook/app/docks/params.py:141
+#: datacook/app/docks/params.py:142
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: datacook/app/docks/params.py:143
+#: datacook/app/docks/params.py:144
 msgid "Choose an operation from the Steps menu or the palette (Ctrl+Shift+P)."
 msgstr ""
 "Eine Operation im Menü Schritte oder in der Befehlspalette (Strg+Umschalt+P) "
 "wählen."
 
-#: datacook/app/docks/params.py:283
+#: datacook/app/docks/params.py:281
 msgid "No operation"
 msgstr "Keine Operation"
 
-#: datacook/app/docks/params.py:287
+#: datacook/app/docks/params.py:285
 #, python-brace-format
 msgid "Edit step: {title}"
 msgstr "Schritt bearbeiten: {title}"
 
-#: datacook/app/docks/params.py:289
+#: datacook/app/docks/params.py:287
 #, python-brace-format
 msgid "New step: {title}"
 msgstr "Neuer Schritt: {title}"
 
-#: datacook/app/docks/params.py:292
+#: datacook/app/docks/params.py:290
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: datacook/app/docks/params.py:307
+#: datacook/app/docks/params.py:305
 #, python-brace-format
 msgid "Preview failed: {error}"
 msgstr "Vorschau fehlgeschlagen: {error}"
 
-#: datacook/app/docks/params.py:311 datacook/app/widgets/readerdialog.py:132
+#: datacook/app/docks/params.py:309 datacook/app/widgets/readerdialog.py:492
+#: datacook/app/widgets/sampledialog.py:262
 #, python-brace-format
 msgid "Preview: first {rows} rows, {cols} columns"
 msgstr "Vorschau: erste {rows} Zeilen, {cols} Spalten"
 
-#: datacook/app/docks/params.py:323
+#: datacook/app/docks/params.py:321
 msgid "Parameters"
 msgstr "Parameter"
 
@@ -539,8 +550,8 @@ msgstr "Rezept importieren"
 msgid "Export recipe"
 msgstr "Rezept exportieren"
 
-#: datacook/app/docks/recipes.py:329 datacook/app/docks/recipes.py:609
-#: datacook/app/docks/recipes.py:619 datacook/app/docks/recipes.py:648
+#: datacook/app/docks/recipes.py:329 datacook/app/docks/recipes.py:616
+#: datacook/app/docks/recipes.py:626 datacook/app/docks/recipes.py:655
 msgid "Recipes"
 msgstr "Rezepte"
 
@@ -588,51 +599,51 @@ msgstr "Exportieren…"
 msgid "Delete"
 msgstr "Löschen"
 
-#: datacook/app/docks/recipes.py:478 datacook/app/docks/recipes.py:635
+#: datacook/app/docks/recipes.py:478 datacook/app/docks/recipes.py:642
 msgid "Import recipe file…"
 msgstr "Rezeptdatei importieren…"
 
-#: datacook/app/docks/recipes.py:505
+#: datacook/app/docks/recipes.py:495 datacook/app/docks/recipes.py:512
 #, python-brace-format
 msgid "{n} steps"
 msgstr "{n} Schritte"
 
-#: datacook/app/docks/recipes.py:505
+#: datacook/app/docks/recipes.py:495 datacook/app/docks/recipes.py:512
 #, python-brace-format
 msgid "{n} steps, import"
 msgstr "{n} Schritte, Import"
 
-#: datacook/app/docks/recipes.py:544
+#: datacook/app/docks/recipes.py:551
 msgid "No recipes yet. Select a step and use Steps > Recipes > Save as recipe."
 msgstr ""
 "Noch keine Rezepte. Einen Schritt auswählen und Schritte > Rezepte > Als "
 "Rezept speichern verwenden."
 
-#: datacook/app/docks/recipes.py:557
+#: datacook/app/docks/recipes.py:564
 msgid "Run"
 msgstr "Ausführen"
 
-#: datacook/app/docks/recipes.py:558
+#: datacook/app/docks/recipes.py:565
 msgid "Run on files…"
 msgstr "Auf Dateien anwenden…"
 
-#: datacook/app/docks/recipes.py:561
+#: datacook/app/docks/recipes.py:568
 msgid "Apply to current step"
 msgstr "Auf aktuellen Schritt anwenden"
 
-#: datacook/app/docks/recipes.py:562
+#: datacook/app/docks/recipes.py:569
 msgid "Apply to steps…"
 msgstr "Auf Schritte anwenden…"
 
-#: datacook/app/docks/recipes.py:629
+#: datacook/app/docks/recipes.py:636
 msgid "Save steps up to here as recipe…"
 msgstr "Schritte bis hier als Rezept speichern…"
 
-#: datacook/app/docks/recipes.py:631
+#: datacook/app/docks/recipes.py:638
 msgid "Save step and following steps as recipe…"
 msgstr "Schritt und folgende Schritte als Rezept speichern…"
 
-#: datacook/app/docks/recipes.py:638
+#: datacook/app/docks/recipes.py:645
 msgid "Recipe library"
 msgstr "Rezeptbibliothek"
 
@@ -671,8 +682,8 @@ msgstr "Mittelwert"
 msgid "Std"
 msgstr "Std.-Abw."
 
-#: datacook/app/docks/schema.py:60 datacook/app/widgets/columnchooser.py:157
-#: datacook/engine/ops/missing.py:50
+#: datacook/app/docks/schema.py:60 datacook/app/widgets/columnchooser.py:164
+#: datacook/app/widgets/columnchooser.py:247 datacook/engine/ops/missing.py:50
 msgid "Value"
 msgstr "Wert"
 
@@ -688,69 +699,71 @@ msgstr "Anteil"
 msgid "Items"
 msgstr "Einträge"
 
-#: datacook/app/docks/schema.py:312 datacook/engine/categories.py:21
+#: datacook/app/docks/schema.py:338 datacook/engine/categories.py:21
 #: datacook/engine/ops/categorical.py:99
 msgid "Categories"
 msgstr "Kategorien"
 
-#: datacook/app/docks/schema.py:313
+#: datacook/app/docks/schema.py:339
 msgid "Select a column to see its statistics."
 msgstr "Eine Spalte auswählen, um ihre Statistik zu sehen."
 
-#: datacook/app/docks/schema.py:320 datacook/engine/categories.py:17
+#: datacook/app/docks/schema.py:346 datacook/engine/categories.py:17
 #: datacook/engine/ops/columns.py:30 datacook/engine/ops/columns.py:71
 #: datacook/engine/ops/columns.py:106 datacook/engine/ops/combine.py:68
 #: datacook/engine/ops/estimators.py:76 datacook/engine/ops/missing.py:37
 #: datacook/engine/ops/missing.py:192 datacook/engine/ops/rows.py:42
 #: datacook/engine/ops/rows.py:92 datacook/engine/ops/rows.py:118
-#: datacook/engine/ops/series.py:241 datacook/engine/ops/sources.py:67
-#: datacook/engine/ops/sources.py:81 datacook/engine/ops/sources.py:208
+#: datacook/engine/ops/series.py:241 datacook/engine/ops/sources.py:618
+#: datacook/engine/ops/sources.py:648 datacook/engine/ops/sources.py:1344
 #: datacook/engine/ops/timeseries.py:615 datacook/engine/ops/values.py:35
 #: datacook/engine/ops/values.py:53 datacook/engine/ops/values.py:84
 msgid "Columns"
 msgstr "Spalten"
 
-#: datacook/app/mainwindow.py:35
+#: datacook/app/mainwindow.py:33
 msgid "&File"
 msgstr "&Datei"
 
-#: datacook/app/mainwindow.py:36
+#: datacook/app/mainwindow.py:34
 msgid "&Edit"
 msgstr "&Bearbeiten"
 
-#: datacook/app/mainwindow.py:37
+#: datacook/app/mainwindow.py:35
 msgid "&View"
 msgstr "&Ansicht"
 
-#: datacook/app/mainwindow.py:38
+#: datacook/app/mainwindow.py:36
 msgid "&Steps"
 msgstr "&Schritte"
 
-#: datacook/app/mainwindow.py:39
+#: datacook/app/mainwindow.py:37
 msgid "&Help"
 msgstr "&Hilfe"
 
-#: datacook/app/mainwindow.py:90
+#: datacook/app/mainwindow.py:88
 msgid "No data view installed"
 msgstr "Keine Datenansicht installiert"
 
-#: datacook/app/mainwindow.py:161
+#: datacook/app/mainwindow.py:186
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: datacook/app/mainwindow.py:163
+#: datacook/app/mainwindow.py:187
 msgid "Redo"
 msgstr "Wiederholen"
 
-#: datacook/app/mainwindow.py:186
+#: datacook/app/mainwindow.py:208
 msgid "Untitled"
 msgstr "Unbenannt"
 
-#: datacook/app/widgets/columnchooser.py:119
+#: datacook/app/widgets/columnchooser.py:120
+#: datacook/app/widgets/columnchooser.py:142
 msgid "Not a column of the input (yet)"
 msgstr "(Noch) keine Spalte der Eingabe"
 
-#: datacook/app/widgets/columnchooser.py:157
+#: datacook/app/widgets/columnchooser.py:164
+#: datacook/app/widgets/columnchooser.py:247
 #: datacook/engine/ops/categorical.py:22 datacook/engine/ops/combine.py:126
 #: datacook/engine/ops/dates.py:111 datacook/engine/ops/rows.py:191
 #: datacook/engine/ops/strings.py:193 datacook/engine/ops/strings.py:353
@@ -758,8 +771,9 @@ msgstr "(Noch) keine Spalte der Eingabe"
 msgid "Column"
 msgstr "Spalte"
 
-#: datacook/app/widgets/columnchooser.py:274
 #: datacook/app/widgets/columnchooser.py:284
+#: datacook/app/widgets/columnchooser.py:294
+#: datacook/app/widgets/columnchooser.py:306
 msgid "Choose a file"
 msgstr "Datei wählen"
 
@@ -807,23 +821,164 @@ msgstr "Nichts freizugeben: nur verwendete Schritte sind im Speicher"
 msgid "Memory"
 msgstr "Speicher"
 
-#: datacook/app/widgets/readerdialog.py:42
+#: datacook/app/widgets/paramsform.py:183
+#: datacook/app/widgets/paramsform.py:518 datacook/engine/ops/sources.py:71
+#: datacook/engine/ops/sources.py:92 datacook/engine/ops/sources.py:104
+#: datacook/engine/ops/sources.py:122
+msgid "None"
+msgstr "Keine"
+
+#: datacook/app/widgets/paramsform.py:217
+msgid "First row"
+msgstr "Erste Zeile"
+
+#: datacook/app/widgets/paramsform.py:217
+msgid "No header"
+msgstr "Keine Kopfzeile"
+
+#: datacook/app/widgets/paramsform.py:217
+msgid "Row number"
+msgstr "Zeilennummer"
+
+#: datacook/app/widgets/paramsform.py:588
+msgid "More options"
+msgstr "Weitere Optionen"
+
+#: datacook/app/widgets/readerdialog.py:66
+#, python-brace-format
+msgid "Cannot read file: {error}"
+msgstr "Datei kann nicht gelesen werden: {error}"
+
+#: datacook/app/widgets/readerdialog.py:93
+msgid ""
+"Detect JSON layout (records, columns, split, table, JSON lines) and encoding"
+msgstr ""
+"JSON-Layout (Records, Spalten, Split, Table, JSON Lines) und Kodierung "
+"erkennen"
+
+#: datacook/app/widgets/readerdialog.py:96
+msgid "Detect sheet list, leading rows, header and engine from the workbook"
+msgstr ""
+"Tabellenblätter, Vorlaufzeilen, Kopfzeile und Engine aus der Arbeitsmappe "
+"erkennen"
+
+#: datacook/app/widgets/readerdialog.py:97
+msgid "Detect encoding, separator, decimal sign and header from the file"
+msgstr ""
+"Kodierung, Trennzeichen, Dezimalzeichen und Kopfzeile automatisch erkennen"
+
+#: datacook/app/widgets/readerdialog.py:120
 #, python-brace-format
 msgid "Open data: {title}"
 msgstr "Daten öffnen: {title}"
 
-#: datacook/app/widgets/readerdialog.py:112
+#: datacook/app/widgets/readerdialog.py:145
+msgid "Import settings"
+msgstr "Import-Einstellungen"
+
+#: datacook/app/widgets/readerdialog.py:150 datacook/engine/ops/sources.py:54
+msgid "Auto-detect"
+msgstr "Automatisch erkennen"
+
+#: datacook/app/widgets/readerdialog.py:163
+msgid "Table"
+msgstr "Tabelle"
+
+#: datacook/app/widgets/readerdialog.py:195
+msgid "Table preview"
+msgstr "Tabellenvorschau"
+
+#: datacook/app/widgets/readerdialog.py:212
+msgid "Raw file"
+msgstr "Rohdatei"
+
+#: datacook/app/widgets/readerdialog.py:231
+#: datacook/app/widgets/sampledialog.py:112 datacook/engine/categories.py:15
+msgid "Import"
+msgstr "Importieren"
+
+#: datacook/app/widgets/readerdialog.py:351 datacook/engine/ops/sources.py:794
+msgid "First sheet (0)"
+msgstr "Erstes Blatt (0)"
+
+#: datacook/app/widgets/readerdialog.py:414
+#, python-brace-format
+msgid "Some characters could not be decoded as {encoding}."
+msgstr "Einige Zeichen konnten nicht als {encoding} dekodiert werden."
+
+#: datacook/app/widgets/readerdialog.py:462
+#: datacook/app/widgets/sampledialog.py:243
 msgid "Reading preview…"
 msgstr "Vorschau wird gelesen…"
 
-#: datacook/app/widgets/readerdialog.py:127
+#: datacook/app/widgets/readerdialog.py:482
+#: datacook/app/widgets/sampledialog.py:256
 #, python-brace-format
 msgid "Cannot read: {error}"
 msgstr "Lesen nicht möglich: {error}"
 
-#: datacook/engine/categories.py:15
-msgid "Import"
-msgstr "Importieren"
+#: datacook/app/widgets/readerdialog.py:488
+msgid "Preview: first {rows} of {total:,} rows, {cols} columns"
+msgstr "Vorschau: erste {rows} von {total:,} Zeilen, {cols} Spalten"
+
+#: datacook/app/widgets/sampledialog.py:39
+msgid "Open sample dataset"
+msgstr "Beispieldatensatz öffnen"
+
+#: datacook/app/widgets/sampledialog.py:53
+msgid "Filter datasets…"
+msgstr "Datensätze filtern…"
+
+#: datacook/app/widgets/sampledialog.py:55
+msgid "Offline only"
+msgstr "Nur offline"
+
+#: datacook/app/widgets/sampledialog.py:58
+msgid "Show only datasets bundled locally (no internet required)"
+msgstr ""
+"Nur lokal mitgelieferte Datensätze anzeigen (kein Internet erforderlich)"
+
+#: datacook/app/widgets/sampledialog.py:67 datacook/engine/ops/sources.py:1282
+msgid "Dataset"
+msgstr "Datensatz"
+
+#: datacook/app/widgets/sampledialog.py:68
+msgid "Source"
+msgstr "Quelle"
+
+#: datacook/app/widgets/sampledialog.py:69 datacook/engine/ops/dates.py:32
+#: datacook/engine/ops/dates.py:195
+msgid "Format"
+msgstr "Format"
+
+#: datacook/app/widgets/sampledialog.py:91 datacook/engine/ops/columns.py:102
+#: datacook/engine/ops/sources.py:214
+msgid "Data types"
+msgstr "Datentypen"
+
+#: datacook/app/widgets/sampledialog.py:94 datacook/engine/ops/sources.py:42
+msgid "PyArrow (recommended)"
+msgstr "PyArrow (empfohlen)"
+
+#: datacook/app/widgets/sampledialog.py:95 datacook/engine/ops/sources.py:43
+msgid "NumPy (nullable)"
+msgstr "NumPy (nullable)"
+
+#: datacook/app/widgets/sampledialog.py:152
+msgid "Local"
+msgstr "Lokal"
+
+#: datacook/app/widgets/sampledialog.py:153
+msgid "Online"
+msgstr "Online"
+
+#: datacook/app/widgets/sampledialog.py:213
+msgid "Bundled local sample dataset."
+msgstr "Lokal mitgelieferter Beispieldatensatz."
+
+#: datacook/app/widgets/sampledialog.py:215
+msgid "Online sample dataset (fetched on demand)."
+msgstr "Online-Beispieldatensatz (wird bei Bedarf geladen)."
 
 #: datacook/engine/categories.py:16
 msgid "General"
@@ -869,42 +1024,287 @@ msgstr "Datum und Zeit"
 msgid "Time series"
 msgstr "Zeitreihen"
 
-#: datacook/engine/formats.py:54 datacook/engine/ops/sources.py:43
+#: datacook/engine/formats.py:33 datacook/engine/ops/sources.py:48
+#: datacook/engine/ops/sources.py:60 datacook/engine/ops/sources.py:67
+#: datacook/engine/ops/sources.py:72
+msgid "Comma (,)"
+msgstr "Komma (,)"
+
+#: datacook/engine/formats.py:34 datacook/engine/ops/sources.py:49
+#: datacook/engine/ops/sources.py:61
+msgid "Semicolon (;)"
+msgstr "Semikolon (;)"
+
+#: datacook/engine/formats.py:35 datacook/engine/ops/sources.py:50
+#: datacook/engine/ops/sources.py:59
+msgid "Tab (\\t)"
+msgstr "Tabulator (\\t)"
+
+#: datacook/engine/formats.py:36 datacook/engine/ops/sources.py:51
+#: datacook/engine/ops/sources.py:62
+msgid "Pipe (|)"
+msgstr "Pipe (|)"
+
+#: datacook/engine/formats.py:37 datacook/engine/ops/sources.py:52
+#: datacook/engine/ops/sources.py:74
+msgid "Space"
+msgstr "Leerzeichen"
+
+#: datacook/engine/formats.py:41 datacook/engine/ops/sources.py:138
+msgid "Minimal (standard)"
+msgstr "Minimal (Standard)"
+
+#: datacook/engine/formats.py:42 datacook/engine/ops/sources.py:139
+msgid "All fields quoted"
+msgstr "Alle Felder in Anführungszeichen"
+
+#: datacook/engine/formats.py:43 datacook/engine/ops/sources.py:140
+msgid "Non-numeric fields quoted"
+msgstr "Nicht-numerische Felder in Anführungszeichen"
+
+#: datacook/engine/formats.py:44
+msgid "None (escape only)"
+msgstr "Keine (nur Escape-Zeichen)"
+
+#: datacook/engine/formats.py:48 datacook/engine/ops/sources.py:166
+msgid "Records (list of objects)"
+msgstr "Datensätze (Liste von Objekten)"
+
+#: datacook/engine/formats.py:49 datacook/engine/ops/sources.py:167
+msgid "Columns (object of columns)"
+msgstr "Spalten (Objekt aus Spalten)"
+
+#: datacook/engine/formats.py:50 datacook/engine/ops/sources.py:168
+msgid "Index (object of rows)"
+msgstr "Index (Objekt aus Zeilen)"
+
+#: datacook/engine/formats.py:51 datacook/engine/ops/sources.py:169
+msgid "Split (columns / index / data)"
+msgstr "Split (Spalten / Index / Daten)"
+
+#: datacook/engine/formats.py:52 datacook/engine/ops/sources.py:170
+msgid "Values (2D array)"
+msgstr "Werte (2D-Array)"
+
+#: datacook/engine/formats.py:53 datacook/engine/ops/sources.py:171
+msgid "Table schema"
+msgstr "Tabellenschema"
+
+#: datacook/engine/formats.py:57
+msgid "ISO 8601"
+msgstr "ISO 8601"
+
+#: datacook/engine/formats.py:58
+msgid "Epoch timestamp"
+msgstr "Epoch-Zeitstempel"
+
+#: datacook/engine/formats.py:62 datacook/engine/ops/sources.py:181
+msgid "Seconds (s)"
+msgstr "Sekunden (s)"
+
+#: datacook/engine/formats.py:63 datacook/engine/ops/sources.py:182
+msgid "Milliseconds (ms)"
+msgstr "Millisekunden (ms)"
+
+#: datacook/engine/formats.py:64 datacook/engine/ops/sources.py:183
+msgid "Microseconds (us)"
+msgstr "Mikrosekunden (us)"
+
+#: datacook/engine/formats.py:65 datacook/engine/ops/sources.py:184
+msgid "Nanoseconds (ns)"
+msgstr "Nanosekunden (ns)"
+
+#: datacook/engine/formats.py:74 datacook/engine/formats.py:81
+msgid "Uncompressed"
+msgstr "Unkomprimiert"
+
+#: datacook/engine/formats.py:78
+msgid "Default (LZ4)"
+msgstr "Standard (LZ4)"
+
+#: datacook/engine/formats.py:114 datacook/engine/ops/sources.py:278
 msgid "CSV file"
 msgstr "CSV-Datei"
 
-#: datacook/engine/formats.py:59 datacook/engine/ops/columns.py:399
-#: datacook/engine/ops/sources.py:50 datacook/engine/ops/sources.py:129
+#: datacook/engine/formats.py:122 datacook/engine/ops/columns.py:399
+#: datacook/engine/ops/sources.py:288 datacook/engine/ops/sources.py:1023
 #: datacook/engine/ops/strings.py:386
 msgid "Separator"
 msgstr "Trennzeichen"
 
-#: datacook/engine/formats.py:60 datacook/engine/ops/sources.py:51
+#: datacook/engine/formats.py:129 datacook/engine/ops/sources.py:294
+#: datacook/engine/ops/sources.py:898 datacook/engine/ops/sources.py:1029
 msgid "Decimal separator"
 msgstr "Dezimaltrennzeichen"
 
-#: datacook/engine/formats.py:61 datacook/engine/formats.py:72
-#: datacook/engine/formats.py:85
+#: datacook/engine/formats.py:134 datacook/engine/formats.py:370
+msgid "Write header"
+msgstr "Kopfzeile schreiben"
+
+#: datacook/engine/formats.py:135 datacook/engine/formats.py:267
+#: datacook/engine/formats.py:307 datacook/engine/formats.py:371
 msgid "Write index"
 msgstr "Index schreiben"
 
-#: datacook/engine/formats.py:66 datacook/engine/ops/sources.py:60
-msgid "Parquet file"
-msgstr "Parquet-Datei"
+#: datacook/engine/formats.py:138 datacook/engine/ops/sources.py:302
+#: datacook/engine/ops/sources.py:690
+msgid "Encoding"
+msgstr "Kodierung"
 
-#: datacook/engine/formats.py:71
+#: datacook/engine/formats.py:144 datacook/engine/formats.py:375
+msgid "Missing value representation"
+msgstr "Darstellung fehlender Werte"
+
+#: datacook/engine/formats.py:145
+msgid "Text written for missing values (empty by default)."
+msgstr "Text für fehlende Werte (standardmäßig leer)."
+
+#: datacook/engine/formats.py:150 datacook/engine/formats.py:272
+#: datacook/engine/formats.py:302 datacook/engine/formats.py:349
+#: datacook/engine/ops/sources.py:505 datacook/engine/ops/sources.py:698
 msgid "Compression"
 msgstr "Kompression"
 
-#: datacook/engine/formats.py:77 datacook/engine/ops/sources.py:105
+#: datacook/engine/formats.py:151 datacook/engine/formats.py:273
+msgid "Compression codec (Auto infers from the file extension)."
+msgstr "Kompressionsverfahren (Automatisch erkennt anhand der Dateiendung)."
+
+#: datacook/engine/formats.py:156 datacook/engine/ops/sources.py:453
+#: datacook/engine/ops/sources.py:1078
+msgid "Quote character"
+msgstr "Anführungszeichen"
+
+#: datacook/engine/formats.py:167 datacook/engine/ops/sources.py:461
+msgid "Quoting mode"
+msgstr "Anführungsmodus"
+
+#: datacook/engine/formats.py:172 datacook/engine/ops/sources.py:467
+msgid "Doubled quotes"
+msgstr "Verdoppelte Anführungszeichen"
+
+#: datacook/engine/formats.py:177 datacook/engine/ops/sources.py:473
+msgid "Escape character"
+msgstr "Escape-Zeichen"
+
+#: datacook/engine/formats.py:188 datacook/engine/formats.py:244
+#: datacook/engine/ops/sources.py:433 datacook/engine/ops/sources.py:932
+msgid "Date format"
+msgstr "Zeitformat"
+
+#: datacook/engine/formats.py:189
+msgid "strftime format for date/time columns (e.g. %Y-%m-%d)."
+msgstr "strftime-Format für Datums-/Zeitspalten (z. B. %Y-%m-%d)."
+
+#: datacook/engine/formats.py:194 datacook/engine/formats.py:380
+msgid "Float format"
+msgstr "Fließkommaformat"
+
+#: datacook/engine/formats.py:195 datacook/engine/formats.py:381
+#, python-format
+msgid "Format string for floating-point numbers (e.g. %.4f)."
+msgstr "Formatstring für Fließkommazahlen (z. B. %.4f)."
+
+#: datacook/engine/formats.py:200 datacook/engine/ops/sources.py:481
+msgid "Line terminator"
+msgstr "Zeilenende"
+
+#: datacook/engine/formats.py:218 datacook/engine/ops/sources.py:669
+msgid "JSON file"
+msgstr "JSON-Datei"
+
+#: datacook/engine/formats.py:226 datacook/engine/ops/sources.py:679
+msgid "Layout"
+msgstr "Aufbau"
+
+#: datacook/engine/formats.py:231 datacook/engine/ops/sources.py:685
+msgid "JSON lines"
+msgstr "JSON Lines"
+
+#: datacook/engine/formats.py:232
+msgid "Write one JSON object per line (JSONL / NDJSON)."
+msgstr "Ein JSON-Objekt pro Zeile schreiben (JSONL / NDJSON)."
+
+#: datacook/engine/formats.py:236
+msgid "Indentation"
+msgstr "Einrückung"
+
+#: datacook/engine/formats.py:237
+msgid "Spaces per indentation level (leave compact for JSON lines)."
+msgstr "Leerzeichen pro Einrückungsebene (für JSON Lines kompakt lassen)."
+
+#: datacook/engine/formats.py:239
+msgid "Compact"
+msgstr "Kompakt"
+
+#: datacook/engine/formats.py:249 datacook/engine/ops/sources.py:731
+msgid "Timestamp unit"
+msgstr "Zeitstempel-Einheit"
+
+#: datacook/engine/formats.py:254
+msgid "Float decimal places"
+msgstr "Nachkommastellen"
+
+#: datacook/engine/formats.py:261
+msgid "Escape non-ASCII"
+msgstr "Nicht-ASCII escapen"
+
+#: datacook/engine/formats.py:262
+msgid "Encode non-ASCII characters as \\uXXXX escape sequences."
+msgstr "Nicht-ASCII-Zeichen als \\uXXXX-Escapesequenzen kodieren."
+
+#: datacook/engine/formats.py:295 datacook/engine/ops/sources.py:609
+msgid "Parquet file"
+msgstr "Parquet-Datei"
+
+#: datacook/engine/formats.py:312 datacook/engine/ops/sources.py:625
+msgid "Engine"
+msgstr "Engine"
+
+#: datacook/engine/formats.py:317
+msgid "Partition columns"
+msgstr "Partitionsspalten"
+
+#: datacook/engine/formats.py:318
+msgid "Write a partitioned dataset split by these columns."
+msgstr "Partitionierten Datensatz aufgeteilt nach diesen Spalten schreiben."
+
+#: datacook/engine/formats.py:342 datacook/engine/ops/sources.py:639
+msgid "Feather / Arrow IPC file"
+msgstr "Feather-/Arrow-IPC-Datei"
+
+#: datacook/engine/formats.py:362
 msgid "Excel file"
 msgstr "Excel-Datei"
 
-#: datacook/engine/formats.py:84 datacook/engine/ops/sources.py:114
+#: datacook/engine/formats.py:369 datacook/engine/ops/sources.py:791
 msgid "Sheet"
 msgstr "Tabellenblatt"
 
-#: datacook/engine/formats.py:96
+#: datacook/engine/formats.py:386
+msgid "Start row"
+msgstr "Startzeile"
+
+#: datacook/engine/formats.py:392
+msgid "Start column"
+msgstr "Startspalte"
+
+#: datacook/engine/formats.py:398
+msgid "Merge header cells"
+msgstr "Kopfzellen verbinden"
+
+#: datacook/engine/formats.py:403
+msgid "Infinity representation"
+msgstr "Darstellung für Unendlich"
+
+#: datacook/engine/formats.py:408
+msgid "Add AutoFilter"
+msgstr "AutoFilter hinzufügen"
+
+#: datacook/engine/formats.py:409
+msgid "Enable Excel filter dropdowns on the header row."
+msgstr "Excel-Filtermenüs in der Kopfzeile aktivieren."
+
+#: datacook/engine/formats.py:427
 msgid "Whole tree"
 msgstr "Ganzer Baum"
 
@@ -1053,13 +1453,6 @@ msgstr ""
 "Spalten in andere Datentypen umwandeln (z. B. 'float32', 'int64[pyarrow]', "
 "'category')."
 
-#: datacook/engine/ops/columns.py:102 datacook/engine/ops/sources.py:54
-#: datacook/engine/ops/sources.py:68 datacook/engine/ops/sources.py:82
-#: datacook/engine/ops/sources.py:99 datacook/engine/ops/sources.py:116
-#: datacook/engine/ops/sources.py:130 datacook/engine/ops/sources.py:149
-msgid "Data types"
-msgstr "Datentypen"
-
 #: datacook/engine/ops/columns.py:129
 msgid "Move columns"
 msgstr "Spalten verschieben"
@@ -1084,7 +1477,7 @@ msgid "Order the columns by name."
 msgstr "Die Spalten nach Namen sortieren."
 
 #: datacook/engine/ops/columns.py:200 datacook/engine/ops/rows.py:44
-#: datacook/engine/ops/stats.py:232 datacook/engine/ops/stats.py:286
+#: datacook/engine/ops/stats.py:232 datacook/engine/ops/stats.py:350
 msgid "Ascending"
 msgstr "Aufsteigend"
 
@@ -1312,10 +1705,6 @@ msgstr "In Datum / Zeit umwandeln"
 msgid "Parse text or numbers (epoch values) into date / time values."
 msgstr "Text oder Zahlen (Epochenwerte) in Datums- / Zeitwerte umwandeln."
 
-#: datacook/engine/ops/dates.py:32 datacook/engine/ops/dates.py:195
-msgid "Format"
-msgstr "Format"
-
 #: datacook/engine/ops/dates.py:33
 msgid "strftime format like %d.%m.%Y %H:%M. Empty: detect."
 msgstr "strftime-Format wie %d.%m.%Y %H:%M. Leer: automatisch erkennen."
@@ -1464,13 +1853,13 @@ msgid "Estimator"
 msgstr "Modell"
 
 #: datacook/engine/ops/estimators.py:101 datacook/engine/ops/series.py:245
-#: datacook/engine/ops/stats.py:279 datacook/engine/ops/stats.py:307
+#: datacook/engine/ops/stats.py:343 datacook/engine/ops/stats.py:371
 #: datacook/engine/ops/strings.py:119 datacook/engine/ops/strings.py:180
 msgid "Suffix for new columns"
 msgstr "Suffix für neue Spalten"
 
 #: datacook/engine/ops/estimators.py:102 datacook/engine/ops/series.py:246
-#: datacook/engine/ops/stats.py:280 datacook/engine/ops/stats.py:308
+#: datacook/engine/ops/stats.py:344 datacook/engine/ops/stats.py:372
 #: datacook/engine/ops/strings.py:120 datacook/engine/ops/strings.py:181
 msgid "Empty: replace the columns. Otherwise the results are new columns."
 msgstr "Leer: die Spalten ersetzen. Sonst werden die Ergebnisse neue Spalten."
@@ -1519,23 +1908,27 @@ msgstr "Gewählte Spalten ersetzen"
 msgid "Drop the input columns and keep only the principal components."
 msgstr "Die Eingabespalten entfernen und nur die Hauptkomponenten behalten."
 
-#: datacook/engine/ops/estimators.py:126
+#: datacook/engine/ops/estimators.py:123
+msgid "Random seed (PCA)"
+msgstr "Zufalls-Startwert (PCA)"
+
+#: datacook/engine/ops/estimators.py:127
 msgid "Cluster column"
 msgstr "Cluster-Spalte"
 
-#: datacook/engine/ops/estimators.py:127
+#: datacook/engine/ops/estimators.py:128
 msgid "Clusters (KMeans)"
 msgstr "Cluster (KMeans)"
 
-#: datacook/engine/ops/estimators.py:128
+#: datacook/engine/ops/estimators.py:129
 msgid "Random seed (KMeans)"
 msgstr "Zufalls-Startwert (KMeans)"
 
-#: datacook/engine/ops/estimators.py:489
+#: datacook/engine/ops/estimators.py:517
 msgid "Scale / transform columns"
 msgstr "Spalten skalieren / transformieren"
 
-#: datacook/engine/ops/estimators.py:491
+#: datacook/engine/ops/estimators.py:519
 msgid ""
 "Fit and apply a scikit-learn scaler or transformer on numeric columns. "
 "Missing values in the selected columns are rejected; fill or drop them first."
@@ -1544,11 +1937,11 @@ msgstr ""
 "anpassen und anwenden. Fehlende Werte in den gewählten Spalten werden "
 "abgelehnt; vorher füllen oder entfernen."
 
-#: datacook/engine/ops/estimators.py:565
+#: datacook/engine/ops/estimators.py:596
 msgid "Principal components (PCA)"
 msgstr "Hauptkomponenten (PCA)"
 
-#: datacook/engine/ops/estimators.py:567
+#: datacook/engine/ops/estimators.py:598
 msgid ""
 "Compute principal components (pc1..pcN) from numeric columns. Missing values "
 "in the selected columns are rejected; fill or drop them first."
@@ -1557,11 +1950,11 @@ msgstr ""
 "Werte in den gewählten Spalten werden abgelehnt; vorher füllen oder "
 "entfernen."
 
-#: datacook/engine/ops/estimators.py:645
+#: datacook/engine/ops/estimators.py:677
 msgid "Cluster rows"
 msgstr "Zeilen clustern"
 
-#: datacook/engine/ops/estimators.py:647
+#: datacook/engine/ops/estimators.py:679
 msgid ""
 "Cluster rows using KMeans or DBSCAN on numeric columns and add a cluster "
 "label column. Missing values in the selected columns are rejected; fill or "
@@ -1571,19 +1964,19 @@ msgstr ""
 "Cluster-Spalte hinzufügen. Fehlende Werte in den gewählten Spalten werden "
 "abgelehnt; vorher füllen oder entfernen."
 
-#: datacook/engine/ops/estimators.py:656
+#: datacook/engine/ops/estimators.py:688
 msgid "Neighborhood radius eps (DBSCAN)"
 msgstr "Nachbarschaftsradius eps (DBSCAN)"
 
-#: datacook/engine/ops/estimators.py:657
+#: datacook/engine/ops/estimators.py:689
 msgid "Minimum samples (DBSCAN)"
 msgstr "Mindestanzahl Punkte (DBSCAN)"
 
-#: datacook/engine/ops/estimators.py:731
+#: datacook/engine/ops/estimators.py:765
 msgid "Apply model trained on another table"
 msgstr "Auf anderer Tabelle trainiertes Modell anwenden"
 
-#: datacook/engine/ops/estimators.py:733
+#: datacook/engine/ops/estimators.py:767
 msgid ""
 "Fit a scikit-learn transformer, PCA or KMeans model on a second (training) "
 "table and apply it to the current table. Missing values in the selected "
@@ -1594,9 +1987,9 @@ msgstr ""
 "Fehlende Werte in den gewählten Spalten beider Tabellen werden abgelehnt; "
 "vorher füllen oder entfernen."
 
-#: datacook/engine/ops/estimators.py:744
-msgid "Random seed (QuantileTransformer / KMeans)"
-msgstr "Zufalls-Startwert (QuantileTransformer / KMeans)"
+#: datacook/engine/ops/estimators.py:778
+msgid "Random seed (QuantileTransformer / PCA / KMeans)"
+msgstr "Zufalls-Startwert (QuantileTransformer / PCA / KMeans)"
 
 #: datacook/engine/ops/missing.py:33 datacook/engine/ops/stats.py:30
 msgid "Columns (empty: all)"
@@ -1856,7 +2249,7 @@ msgstr "Zeilen sortieren"
 msgid "Sort rows by one or more columns."
 msgstr "Zeilen nach einer oder mehreren Spalten sortieren."
 
-#: datacook/engine/ops/rows.py:45 datacook/engine/ops/stats.py:285
+#: datacook/engine/ops/rows.py:45 datacook/engine/ops/stats.py:349
 msgid "Missing values"
 msgstr "Fehlende Werte"
 
@@ -1922,7 +2315,7 @@ msgid "Keep the n rows with the largest values in the given columns."
 msgstr ""
 "Die n Zeilen mit den größten Werten in den angegebenen Spalten behalten."
 
-#: datacook/engine/ops/rows.py:120 datacook/engine/ops/stats.py:283
+#: datacook/engine/ops/rows.py:120 datacook/engine/ops/stats.py:347
 msgid "Ties"
 msgstr "Gleichstände"
 
@@ -1988,83 +2381,574 @@ msgstr ""
 msgid "Drop the old index"
 msgstr "Alten Index entfernen"
 
-#: datacook/engine/ops/sources.py:44
-msgid "Read a comma separated values file."
-msgstr "Eine CSV-Datei (kommagetrennte Werte) lesen."
+#: datacook/engine/ops/sources.py:53 datacook/engine/ops/sources.py:58
+msgid "Whitespace (\\s+)"
+msgstr "Leerzeichen (\\s+)"
 
-#: datacook/engine/ops/sources.py:49 datacook/engine/ops/sources.py:66
-#: datacook/engine/ops/sources.py:80 datacook/engine/ops/sources.py:94
-#: datacook/engine/ops/sources.py:113 datacook/engine/ops/sources.py:147
+#: datacook/engine/ops/sources.py:66 datacook/engine/ops/sources.py:73
+msgid "Point (.)"
+msgstr "Punkt (.)"
+
+#: datacook/engine/ops/sources.py:75
+msgid "Underscore (_)"
+msgstr "Unterstrich (_)"
+
+#: datacook/engine/ops/sources.py:79
+msgid "Auto (UTF-8)"
+msgstr "Automatisch (UTF-8)"
+
+#: datacook/engine/ops/sources.py:81
+msgid "UTF-8 with BOM"
+msgstr "UTF-8 mit BOM"
+
+#: datacook/engine/ops/sources.py:99
+msgid "Double quote (\")"
+msgstr "Anführungszeichen (\")"
+
+#: datacook/engine/ops/sources.py:100
+msgid "Single quote (')"
+msgstr "Einfaches Anführungszeichen (')"
+
+#: datacook/engine/ops/sources.py:105
+msgid "Backslash (\\)"
+msgstr "Backslash (\\)"
+
+#: datacook/engine/ops/sources.py:109 datacook/engine/ops/sources.py:115
+#: datacook/engine/ops/sources.py:145 datacook/engine/ops/sources.py:165
+#: datacook/engine/ops/sources.py:180 datacook/engine/ops/sources.py:188
+#: datacook/engine/ops/sources.py:194 datacook/engine/ops/sources.py:203
+msgid "Auto"
+msgstr "Auto"
+
+#: datacook/engine/ops/sources.py:116
+msgid "None (keep all columns)"
+msgstr "Keine (alle Spalten behalten)"
+
+#: datacook/engine/ops/sources.py:117
+msgid "First column (0)"
+msgstr "Erste Spalte (0)"
+
+#: datacook/engine/ops/sources.py:121
+msgid "Auto (from extension)"
+msgstr "Automatisch (nach Endung)"
+
+#: datacook/engine/ops/sources.py:131 datacook/engine/ops/sources.py:159
+msgid "Raise error"
+msgstr "Fehler melden"
+
+#: datacook/engine/ops/sources.py:132
+msgid "Replace invalid characters"
+msgstr "Ungültige Zeichen ersetzen"
+
+#: datacook/engine/ops/sources.py:133
+msgid "Ignore invalid bytes"
+msgstr "Ungültige Bytes ignorieren"
+
+#: datacook/engine/ops/sources.py:134
+msgid "Escape invalid bytes"
+msgstr "Ungültige Bytes escapen"
+
+#: datacook/engine/ops/sources.py:141
+msgid "None (ignore quotes)"
+msgstr "Keine (Anführungszeichen ignorieren)"
+
+#: datacook/engine/ops/sources.py:152
+msgid "Default"
+msgstr "Standard"
+
+#: datacook/engine/ops/sources.py:153
+msgid "High"
+msgstr "Hoch"
+
+#: datacook/engine/ops/sources.py:154
+msgid "Round-trip"
+msgstr "Verlustfrei (Round-trip)"
+
+#: datacook/engine/ops/sources.py:155
+msgid "Legacy"
+msgstr "Legacy"
+
+#: datacook/engine/ops/sources.py:160
+msgid "Warn and skip"
+msgstr "Warnen und überspringen"
+
+#: datacook/engine/ops/sources.py:161
+msgid "Skip silently"
+msgstr "Still überspringen"
+
+#: datacook/engine/ops/sources.py:189
+msgid "Yes"
+msgstr "Ja"
+
+#: datacook/engine/ops/sources.py:190
+msgid "No"
+msgstr "Nein"
+
+#: datacook/engine/ops/sources.py:215
+msgid "Storage backend for the loaded columns."
+msgstr "Speicher-Backend für die geladenen Spalten."
+
+#: datacook/engine/ops/sources.py:279
+msgid "Read a delimited text file (CSV, TSV, TXT, optionally compressed)."
+msgstr "Eine getrennte Textdatei lesen (CSV, TSV, TXT, optional komprimiert)."
+
+#: datacook/engine/ops/sources.py:285 datacook/engine/ops/sources.py:615
+#: datacook/engine/ops/sources.py:645 datacook/engine/ops/sources.py:676
+#: datacook/engine/ops/sources.py:788 datacook/engine/ops/sources.py:1125
 msgid "File"
 msgstr "Datei"
 
-#: datacook/engine/ops/sources.py:52
-msgid "Encoding"
-msgstr "Kodierung"
+#: datacook/engine/ops/sources.py:289
+msgid "Column delimiter (Auto-detect uses the Python parser engine)."
+msgstr "Spaltentrennzeichen (Automatisch nutzt die Python-Parser-Engine)."
 
-#: datacook/engine/ops/sources.py:53 datacook/engine/ops/sources.py:115
+#: datacook/engine/ops/sources.py:295 datacook/engine/ops/sources.py:1030
+msgid "Character recognised as decimal point in numbers."
+msgstr "Zeichen, das in Zahlen als Dezimalzeichen erkannt wird."
+
+#: datacook/engine/ops/sources.py:303 datacook/engine/ops/sources.py:691
+msgid "Character encoding of the file (Auto uses UTF-8)."
+msgstr "Zeichenkodierung der Datei (Automatisch verwendet UTF-8)."
+
+#: datacook/engine/ops/sources.py:308 datacook/engine/ops/sources.py:801
+#: datacook/engine/ops/sources.py:1037
+msgid "Header row"
+msgstr "Kopfzeile"
+
+#: datacook/engine/ops/sources.py:309 datacook/engine/ops/sources.py:802
+#: datacook/engine/ops/sources.py:1038
+msgid "Row containing column names (0-based, after skipped rows)."
+msgstr "Zeile mit den Spaltennamen (0-basiert, nach übersprungenen Zeilen)."
+
+#: datacook/engine/ops/sources.py:314 datacook/engine/ops/sources.py:807
+#: datacook/engine/ops/sources.py:1053
 msgid "Skip rows"
 msgstr "Zeilen überspringen"
 
-#: datacook/engine/ops/sources.py:61
+#: datacook/engine/ops/sources.py:315
+msgid "Number of lines to skip at the start of the file."
+msgstr "Anzahl der Zeilen, die am Dateianfang übersprungen werden."
+
+#: datacook/engine/ops/sources.py:323 datacook/engine/ops/sources.py:906
+#: datacook/engine/ops/sources.py:1045
+msgid "Thousands separator"
+msgstr "Tausendertrennzeichen"
+
+#: datacook/engine/ops/sources.py:324 datacook/engine/ops/sources.py:1046
+msgid "Character grouping digits in numbers (e.g. 1,000 or 1.000)."
+msgstr "Zeichen zur Zifferngruppierung in Zahlen (z. B. 1,000 oder 1.000)."
+
+#: datacook/engine/ops/sources.py:331 datacook/engine/ops/sources.py:704
+#: datacook/engine/ops/sources.py:836
+msgid "Limit rows"
+msgstr "Zeilen begrenzen"
+
+#: datacook/engine/ops/sources.py:332 datacook/engine/ops/sources.py:837
+msgid "Read only the first N data rows."
+msgstr "Nur die ersten N Datenzeilen einlesen."
+
+#: datacook/engine/ops/sources.py:336 datacook/engine/ops/sources.py:709
+#: datacook/engine/ops/sources.py:841
+msgid "No limit"
+msgstr "Kein Limit"
+
+#: datacook/engine/ops/sources.py:342 datacook/engine/ops/sources.py:847
+msgid "Skip footer rows"
+msgstr "Fußzeilen überspringen"
+
+#: datacook/engine/ops/sources.py:343
+msgid "Number of lines at the bottom of the file to skip."
+msgstr "Anzahl der Zeilen am Dateiende, die übersprungen werden."
+
+#: datacook/engine/ops/sources.py:349
+msgid "Columns to read"
+msgstr "Zu lesende Spalten"
+
+#: datacook/engine/ops/sources.py:350
+msgid "Subset of column names (comma-separated) to load."
+msgstr "Auswahl zu ladender Spaltennamen (kommagetrennt)."
+
+#: datacook/engine/ops/sources.py:359 datacook/engine/ops/sources.py:826
+msgid "Column names"
+msgstr "Spaltennamen"
+
+#: datacook/engine/ops/sources.py:360 datacook/engine/ops/sources.py:827
+msgid "Custom column names (comma-separated) to use instead of the header."
+msgstr "Eigene Spaltennamen (kommagetrennt) anstelle der Kopfzeile."
+
+#: datacook/engine/ops/sources.py:369
+msgid "Index column"
+msgstr "Indexspalte"
+
+#: datacook/engine/ops/sources.py:370
+msgid "Use 'None (keep all columns)' if data lines have trailing delimiters."
+msgstr ""
+"'Keine (alle Spalten behalten)' wählen, wenn Datenzeilen mit einem "
+"Trennzeichen enden."
+
+#: datacook/engine/ops/sources.py:379 datacook/engine/ops/sources.py:854
+#: datacook/engine/ops/sources.py:1060
+msgid "Additional NA values"
+msgstr "Zusätzliche NA-Werte"
+
+#: datacook/engine/ops/sources.py:380 datacook/engine/ops/sources.py:855
+#: datacook/engine/ops/sources.py:1061
+msgid "Comma-separated values to treat as missing (e.g. -, ?, unknown)."
+msgstr "Kommagetrennte Werte, die als fehlend gelten (z. B. -, ?, unbekannt)."
+
+#: datacook/engine/ops/sources.py:389 datacook/engine/ops/sources.py:864
+#: datacook/engine/ops/sources.py:1070
+msgid "Detect default NA values"
+msgstr "Standard-NA-Werte erkennen"
+
+#: datacook/engine/ops/sources.py:391 datacook/engine/ops/sources.py:866
+#: datacook/engine/ops/sources.py:1072
+msgid ""
+"Recognise standard missing-value markers (empty, NA, N/A, NaN, null, ...)."
+msgstr ""
+"Standard-Markierungen für fehlende Werte erkennen (leer, NA, N/A, NaN, "
+"null, ...)."
+
+#: datacook/engine/ops/sources.py:397 datacook/engine/ops/sources.py:872
+msgid "Detect missing values"
+msgstr "Fehlende Werte erkennen"
+
+#: datacook/engine/ops/sources.py:398
+msgid "Disable to speed up reading files that contain no missing values."
+msgstr "Deaktivieren, um Dateien ohne fehlende Werte schneller zu lesen."
+
+#: datacook/engine/ops/sources.py:403 datacook/engine/ops/sources.py:878
+msgid "True values"
+msgstr "Wahr-Werte"
+
+#: datacook/engine/ops/sources.py:404 datacook/engine/ops/sources.py:879
+msgid "Comma-separated values to recognise as True (e.g. yes, ja)."
+msgstr "Kommagetrennte Werte, die als True erkannt werden (z. B. yes, ja)."
+
+#: datacook/engine/ops/sources.py:413 datacook/engine/ops/sources.py:888
+msgid "False values"
+msgstr "Falsch-Werte"
+
+#: datacook/engine/ops/sources.py:414 datacook/engine/ops/sources.py:889
+msgid "Comma-separated values to recognise as False (e.g. no, nein)."
+msgstr "Kommagetrennte Werte, die als False erkannt werden (z. B. no, nein)."
+
+#: datacook/engine/ops/sources.py:423 datacook/engine/ops/sources.py:922
+#: datacook/engine/ops/sources.py:1137
+msgid "Date columns"
+msgstr "Datumsspalten"
+
+#: datacook/engine/ops/sources.py:424 datacook/engine/ops/sources.py:923
+#: datacook/engine/ops/sources.py:1138
+msgid "Comma-separated column names to parse as dates."
+msgstr "Kommagetrennte Spaltennamen, die als Datum geparst werden."
+
+#: datacook/engine/ops/sources.py:434 datacook/engine/ops/sources.py:933
+msgid "strftime format for parsing date columns (e.g. %d.%m.%Y)."
+msgstr "strftime-Format zum Parsen von Datumsspalten (z. B. %d.%m.%Y)."
+
+#: datacook/engine/ops/sources.py:439
+msgid "Day first"
+msgstr "Tag zuerst"
+
+#: datacook/engine/ops/sources.py:440
+msgid "Interpret ambiguous dates as DD/MM instead of MM/DD."
+msgstr "Mehrdeutige Daten als TT/MM statt MM/TT interpretieren."
+
+#: datacook/engine/ops/sources.py:445 datacook/engine/ops/sources.py:914
+msgid "Comment character"
+msgstr "Kommentarzeichen"
+
+#: datacook/engine/ops/sources.py:446
+msgid "Ignore lines starting with this character."
+msgstr "Zeilen ignorieren, die mit diesem Zeichen beginnen."
+
+#: datacook/engine/ops/sources.py:454 datacook/engine/ops/sources.py:1079
+msgid "Character used to quote fields containing separators or line breaks."
+msgstr ""
+"Zeichen zum Einschließen von Feldern mit Trennzeichen oder Zeilenumbrüchen."
+
+#: datacook/engine/ops/sources.py:462
+msgid "How quotes in fields are interpreted (use None to ignore quotes)."
+msgstr "Wie Anführungszeichen interpretiert werden (Keine zum Ignorieren)."
+
+#: datacook/engine/ops/sources.py:468
+msgid "Treat two consecutive quote characters inside a field as one quote."
+msgstr ""
+"Zwei aufeinanderfolgende Anführungszeichen im Feld als eines behandeln."
+
+#: datacook/engine/ops/sources.py:474
+msgid "Single character used to escape quotes or delimiters (e.g. \\)."
+msgstr ""
+"Einzelnes Zeichen zum Escapen von Anführungs- oder Trennzeichen (z. B. \\)."
+
+#: datacook/engine/ops/sources.py:482
+msgid "Character ending lines (C parser only)."
+msgstr "Zeichen für das Zeilenende (nur C-Parser)."
+
+#: datacook/engine/ops/sources.py:493 datacook/engine/ops/sources.py:1086
+msgid "Trim leading spaces"
+msgstr "Führende Leerzeichen entfernen"
+
+#: datacook/engine/ops/sources.py:494 datacook/engine/ops/sources.py:1087
+msgid "Skip whitespace immediately following the separator."
+msgstr "Leerzeichen direkt nach dem Trennzeichen überspringen."
+
+#: datacook/engine/ops/sources.py:499
+msgid "Skip blank lines"
+msgstr "Leerzeilen überspringen"
+
+#: datacook/engine/ops/sources.py:500
+msgid "Ignore empty lines instead of reading them as missing rows."
+msgstr "Leere Zeilen ignorieren statt sie als fehlende Zeilen einzulesen."
+
+#: datacook/engine/ops/sources.py:506 datacook/engine/ops/sources.py:699
+msgid "Decompression codec (Auto infers from the file extension)."
+msgstr "Dekompressionsverfahren (Automatisch erkennt anhand der Dateiendung)."
+
+#: datacook/engine/ops/sources.py:511 datacook/engine/ops/sources.py:743
+msgid "Encoding errors"
+msgstr "Kodierungsfehler"
+
+#: datacook/engine/ops/sources.py:512 datacook/engine/ops/sources.py:744
+msgid "How to handle bytes that cannot be decoded with the chosen encoding."
+msgstr "Umgang mit Bytes, die in der gewählten Kodierung ungültig sind."
+
+#: datacook/engine/ops/sources.py:517
+msgid "Malformed lines"
+msgstr "Fehlerhafte Zeilen"
+
+#: datacook/engine/ops/sources.py:518
+msgid "How to handle rows with too many fields."
+msgstr "Umgang mit Zeilen, die zu viele Felder enthalten."
+
+#: datacook/engine/ops/sources.py:523 datacook/engine/ops/sources.py:749
+msgid "Parser engine"
+msgstr "Parser-Engine"
+
+#: datacook/engine/ops/sources.py:524
+msgid "CSV parser backend (PyArrow is fastest for large standard files)."
+msgstr ""
+"CSV-Parser-Backend (PyArrow ist bei großen Standarddateien am schnellsten)."
+
+#: datacook/engine/ops/sources.py:529
+msgid "Low-memory chunks"
+msgstr "Speichersparende Blöcke"
+
+#: datacook/engine/ops/sources.py:530
+msgid "Disable to inspect full columns before inferring types (C parser)."
+msgstr ""
+"Deaktivieren, um ganze Spalten vor der Typerkennung zu prüfen (C-Parser)."
+
+#: datacook/engine/ops/sources.py:535
+msgid "Float precision"
+msgstr "Fließkomma-Genauigkeit"
+
+#: datacook/engine/ops/sources.py:536
+msgid "Floating-point converter used by the C parser."
+msgstr "Fließkomma-Konverter des C-Parsers."
+
+#: datacook/engine/ops/sources.py:541 datacook/engine/ops/sources.py:715
+#: datacook/engine/ops/sources.py:938 datacook/engine/ops/sources.py:1147
+msgid "Column types"
+msgstr "Spaltentypen"
+
+#: datacook/engine/ops/sources.py:542 datacook/engine/ops/sources.py:939
+msgid "Explicit dtype name or JSON map, e.g. {\"zip\": \"string\"}."
+msgstr "Expliziter Datentyp oder JSON-Zuordnung, z. B. {\"zip\": \"string\"}."
+
+#: datacook/engine/ops/sources.py:610
 msgid "Read an Apache Parquet file."
 msgstr "Eine Apache-Parquet-Datei lesen."
 
-#: datacook/engine/ops/sources.py:74
-msgid "Feather / Arrow IPC file"
-msgstr "Feather-/Arrow-IPC-Datei"
+#: datacook/engine/ops/sources.py:619 datacook/engine/ops/sources.py:649
+msgid "Subset of columns to read (leave empty to read all columns)."
+msgstr "Auswahl zu lesender Spalten (leer lassen für alle Spalten)."
 
-#: datacook/engine/ops/sources.py:75
+#: datacook/engine/ops/sources.py:626
+msgid "Parquet reader library."
+msgstr "Parquet-Lesebibliothek."
+
+#: datacook/engine/ops/sources.py:640
 msgid "Read an Arrow IPC (Feather v2) file."
 msgstr "Eine Arrow-IPC-Datei (Feather v2) lesen."
 
-#: datacook/engine/ops/sources.py:88
-msgid "JSON file"
-msgstr "JSON-Datei"
+#: datacook/engine/ops/sources.py:655
+msgid "Use multiple threads"
+msgstr "Mehrere Threads verwenden"
 
-#: datacook/engine/ops/sources.py:89
-msgid "Read a JSON file (records, columns, ... or JSON lines)."
-msgstr "Eine JSON-Datei lesen (records, columns, … oder JSON Lines)."
+#: datacook/engine/ops/sources.py:656
+msgid "Parallelise reading across CPU threads."
+msgstr "Lesen über mehrere CPU-Threads parallelisieren."
 
-#: datacook/engine/ops/sources.py:96
-msgid "Layout"
-msgstr "Aufbau"
+#: datacook/engine/ops/sources.py:670
+msgid "Read a JSON file (records, columns, split, table, ... or JSON lines)."
+msgstr ""
+"Eine JSON-Datei lesen (Records, Spalten, Split, Table, … oder JSON Lines)."
 
-#: datacook/engine/ops/sources.py:98
-msgid "JSON lines"
-msgstr "JSON Lines"
+#: datacook/engine/ops/sources.py:680
+msgid "Expected JSON structure (Auto detects records or columns)."
+msgstr "Erwartete JSON-Struktur (Automatisch erkennt Records oder Spalten)."
 
-#: datacook/engine/ops/sources.py:106
-msgid "Read a sheet of an Excel workbook."
-msgstr "Ein Tabellenblatt einer Excel-Arbeitsmappe lesen."
+#: datacook/engine/ops/sources.py:686
+msgid "Read one JSON object per line (JSONL / NDJSON)."
+msgstr "Ein JSON-Objekt pro Zeile lesen (JSONL / NDJSON)."
 
-#: datacook/engine/ops/sources.py:122
+#: datacook/engine/ops/sources.py:705
+msgid "Read only the first N lines (requires JSON lines)."
+msgstr "Nur die ersten N Zeilen lesen (erfordert JSON Lines)."
+
+#: datacook/engine/ops/sources.py:716
+msgid "JSON dtype map (e.g. {\"id\": \"string\"}) or false to skip inference."
+msgstr ""
+"JSON-Typzuordnung (z. B. {\"id\": \"string\"}) oder false zum Überspringen "
+"der Typerkennung."
+
+#: datacook/engine/ops/sources.py:725
+msgid "Convert axes"
+msgstr "Achsen konvertieren"
+
+#: datacook/engine/ops/sources.py:726
+msgid "Try to convert axis labels to suitable dtypes."
+msgstr ""
+"Versuchen, Achsenbeschriftungen in passende Datentypen zu konvertieren."
+
+#: datacook/engine/ops/sources.py:732
+msgid "Time unit for epoch timestamps (Auto detects automatically)."
+msgstr "Zeiteinheit für Epoch-Zeitstempel (Automatisch erkennt sie selbst)."
+
+#: datacook/engine/ops/sources.py:737
+msgid "Precise floats"
+msgstr "Präzise Fließkommazahlen"
+
+#: datacook/engine/ops/sources.py:738
+msgid "Use higher-precision decimal-to-float conversion (slower)."
+msgstr "Genauere Dezimal-zu-Float-Konvertierung verwenden (langsamer)."
+
+#: datacook/engine/ops/sources.py:750
+msgid "JSON parser backend (PyArrow requires JSON lines)."
+msgstr "JSON-Parser-Backend (PyArrow erfordert JSON Lines)."
+
+#: datacook/engine/ops/sources.py:780
+msgid "Excel / spreadsheet file"
+msgstr "Excel- / Tabellenkalkulationsdatei"
+
+#: datacook/engine/ops/sources.py:781
+msgid "Read a sheet of an Excel or OpenDocument workbook."
+msgstr "Ein Blatt einer Excel- oder OpenDocument-Arbeitsmappe lesen."
+
+#: datacook/engine/ops/sources.py:792
+msgid "Sheet name or 0-based sheet index."
+msgstr "Blattname oder 0-basierter Blattindex."
+
+#: datacook/engine/ops/sources.py:808
+msgid "Number of rows to skip at the top of the sheet."
+msgstr "Anzahl der Zeilen am Blattanfang, die übersprungen werden."
+
+#: datacook/engine/ops/sources.py:816
+msgid "Columns / range"
+msgstr "Spalten / Bereich"
+
+#: datacook/engine/ops/sources.py:817
+msgid "Excel range (e.g. \"A:E\" or \"A,C:F\") or JSON list of column names."
+msgstr ""
+"Excel-Bereich (z. B. \"A:E\" oder \"A,C:F\") oder JSON-Liste von "
+"Spaltennamen."
+
+#: datacook/engine/ops/sources.py:848
+msgid "Number of rows at the bottom of the sheet to skip."
+msgstr "Anzahl der Zeilen am Blattende, die übersprungen werden."
+
+#: datacook/engine/ops/sources.py:873
+msgid "Disable to speed up reading sheets that contain no missing values."
+msgstr "Deaktivieren, um Blätter ohne fehlende Werte schneller zu lesen."
+
+#: datacook/engine/ops/sources.py:899
+msgid "Character recognised as decimal point in string numbers."
+msgstr "Zeichen, das in Textzahlen als Dezimaltrennzeichen erkannt wird."
+
+#: datacook/engine/ops/sources.py:907
+msgid "Character grouping digits in string numbers (e.g. 1,000 or 1.000)."
+msgstr ""
+"Zeichen zur Tausendergruppierung in Textzahlen (z. B. 1,000 oder 1.000)."
+
+#: datacook/engine/ops/sources.py:915
+msgid "Ignore cells starting with this character to end of row."
+msgstr "Zellen ab diesem Zeichen bis zum Zeilenende ignorieren."
+
+#: datacook/engine/ops/sources.py:948
+msgid "Reader engine"
+msgstr "Lese-Engine"
+
+#: datacook/engine/ops/sources.py:949
+msgid "Spreadsheet backend (Auto picks by file extension)."
+msgstr "Tabellenkalkulations-Backend (Automatisch wählt nach Dateiendung)."
+
+#: datacook/engine/ops/sources.py:1014
 msgid "Clipboard"
 msgstr "Zwischenablage"
 
-#: datacook/engine/ops/sources.py:123
+#: datacook/engine/ops/sources.py:1015
 msgid "Read a table from the clipboard (e.g. copied from a spreadsheet)."
 msgstr ""
 "Eine Tabelle aus der Zwischenablage lesen (z. B. aus einer "
 "Tabellenkalkulation kopiert)."
 
-#: datacook/engine/ops/sources.py:137
+#: datacook/engine/ops/sources.py:1024
+msgid "Column delimiter for clipboard text."
+msgstr "Spaltentrennzeichen für Text aus der Zwischenablage."
+
+#: datacook/engine/ops/sources.py:1054
+msgid "Number of lines to skip at the start of the clipboard text."
+msgstr ""
+"Anzahl der Zeilen am Anfang der Zwischenablage, die übersprungen werden."
+
+#: datacook/engine/ops/sources.py:1115
 msgid "SQLite database"
 msgstr "SQLite-Datenbank"
 
-#: datacook/engine/ops/sources.py:138
+#: datacook/engine/ops/sources.py:1116
 msgid "Run a query against a SQLite database file."
 msgstr "Eine Abfrage auf eine SQLite-Datenbankdatei ausführen."
 
-#: datacook/engine/ops/sources.py:148
+#: datacook/engine/ops/sources.py:1126
 msgid "Query"
 msgstr "Abfrage"
 
-#: datacook/engine/ops/sources.py:201
+#: datacook/engine/ops/sources.py:1131
+msgid "Coerce numbers to float"
+msgstr "Zahlen in Float umwandeln"
+
+#: datacook/engine/ops/sources.py:1132
+msgid "Convert non-string, non-numeric objects (e.g. Decimal) to float."
+msgstr ""
+"Nicht-Text-, nicht-numerische Objekte (z. B. Decimal) in Float umwandeln."
+
+#: datacook/engine/ops/sources.py:1148
+msgid "Explicit dtype name or JSON map, e.g. {\"id\": \"string\"}."
+msgstr "Expliziter Datentyp oder JSON-Zuordnung, z. B. {\"id\": \"string\"}."
+
+#: datacook/engine/ops/sources.py:1270
+msgid "Sample dataset (Vega)"
+msgstr "Beispieldatensatz (Vega)"
+
+#: datacook/engine/ops/sources.py:1271
+msgid "Load a built-in or online sample dataset from Vega Datasets."
+msgstr "Einen lokalen oder Online-Beispieldatensatz aus Vega Datasets laden."
+
+#: datacook/engine/ops/sources.py:1284
+msgid ""
+"Name of the Vega sample dataset (e.g. cars, seattle-weather, stocks, "
+"airports)."
+msgstr ""
+"Name des Vega-Beispieldatensatzes (z. B. cars, seattle-weather, stocks, "
+"airports)."
+
+#: datacook/engine/ops/sources.py:1337
 msgid "Table data"
 msgstr "Tabellendaten"
 
-#: datacook/engine/ops/sources.py:202
+#: datacook/engine/ops/sources.py:1338
 msgid "A table given as columns of values."
 msgstr "Eine Tabelle, als Spalten von Werten angegeben."
 
@@ -2202,31 +3086,31 @@ msgstr ""
 "Pearson-Korrelation jeder Spalte mit der gleichnamigen Spalte einer zweiten "
 "Tabelle (Zeilen nach Position zugeordnet)."
 
-#: datacook/engine/ops/stats.py:260
+#: datacook/engine/ops/stats.py:257
 msgid "Drop columns missing in one table"
 msgstr "Spalten entfernen, die in einer Tabelle fehlen"
 
-#: datacook/engine/ops/stats.py:270
+#: datacook/engine/ops/stats.py:334
 msgid "Rank values"
 msgstr "Ränge bilden"
 
-#: datacook/engine/ops/stats.py:271
+#: datacook/engine/ops/stats.py:335
 msgid "The rank of each value within its column (1 = smallest)."
 msgstr "Der Rang jedes Werts innerhalb seiner Spalte (1 = kleinster)."
 
-#: datacook/engine/ops/stats.py:283
+#: datacook/engine/ops/stats.py:347
 msgid "Rank of equal values."
 msgstr "Rang gleicher Werte."
 
-#: datacook/engine/ops/stats.py:287
+#: datacook/engine/ops/stats.py:351
 msgid "As share (0 to 1)"
 msgstr "Als Anteil (0 bis 1)"
 
-#: datacook/engine/ops/stats.py:294
+#: datacook/engine/ops/stats.py:358
 msgid "Bin values"
 msgstr "Werte klassieren"
 
-#: datacook/engine/ops/stats.py:296
+#: datacook/engine/ops/stats.py:360
 msgid ""
 "Put numbers into intervals: a number of equal-width bins, or bins between "
 "given edges (histogram classes)."
@@ -2234,32 +3118,32 @@ msgstr ""
 "Zahlen in Intervalle einteilen: eine Anzahl gleich breiter Klassen oder "
 "Klassen zwischen gegebenen Grenzen (Histogrammklassen)."
 
-#: datacook/engine/ops/stats.py:311
+#: datacook/engine/ops/stats.py:375
 msgid "Bins"
 msgstr "Klassen"
 
-#: datacook/engine/ops/stats.py:312
+#: datacook/engine/ops/stats.py:376
 msgid "A number of equal-width bins, or the bin edges (ascending)."
 msgstr ""
 "Eine Anzahl gleich breiter Klassen oder die Klassengrenzen (aufsteigend)."
 
-#: datacook/engine/ops/stats.py:314
+#: datacook/engine/ops/stats.py:378
 msgid "Bins include their right edge"
 msgstr "Klassen beinhalten ihren rechten Rand"
 
-#: datacook/engine/ops/stats.py:315
+#: datacook/engine/ops/stats.py:379
 msgid "First bin includes its left edge"
 msgstr "Erste Klasse beinhaltet ihren linken Rand"
 
-#: datacook/engine/ops/stats.py:317
+#: datacook/engine/ops/stats.py:381
 msgid "Labels"
 msgstr "Beschriftungen"
 
-#: datacook/engine/ops/stats.py:317
+#: datacook/engine/ops/stats.py:381
 msgid "One per bin; empty: the intervals."
 msgstr "Eine pro Klasse; leer: die Intervalle."
 
-#: datacook/engine/ops/stats.py:319
+#: datacook/engine/ops/stats.py:383
 msgid "Precision of the interval labels"
 msgstr "Genauigkeit der Intervallbeschriftungen"
 
@@ -2695,7 +3579,8 @@ msgstr "Schritt {index}: {op} erwartet {n} Eingabe(n)"
 msgid "Step {index}: invalid input {ref!r}"
 msgstr "Schritt {index}: ungültige Eingabe {ref!r}"
 
-#: datacook/engine/recipes.py:163
+#: datacook/engine/recipes.py:163 datacook/engine/recipes.py:170
+#: datacook/engine/recipes.py:195
 msgid "Not a DataCook recipe"
 msgstr "Kein DataCook-Rezept"
 
@@ -2704,21 +3589,22 @@ msgid "Unsupported recipe version {version!r} (supported: up to {supported})"
 msgstr ""
 "Nicht unterstützte Rezeptversion {version!r} (unterstützt: bis {supported})"
 
-#: datacook/engine/recipes.py:173
+#: datacook/engine/recipes.py:174 datacook/engine/recipes.py:179
+#: datacook/engine/recipes.py:183
 #, python-brace-format
 msgid "Step {index}: {error}"
 msgstr "Schritt {index}: {error}"
 
-#: datacook/engine/recipes.py:199
+#: datacook/engine/recipes.py:212
 #, python-brace-format
 msgid "Not a DataCook recipe: {error}"
 msgstr "Kein DataCook-Rezept: {error}"
 
-#: datacook/engine/recipes.py:246
+#: datacook/engine/recipes.py:259
 msgid "No steps selected for the recipe."
 msgstr "Keine Schritte für das Rezept ausgewählt."
 
-#: datacook/engine/recipes.py:251
+#: datacook/engine/recipes.py:264
 #, python-brace-format
 msgid ""
 "The steps use {n} steps outside the selection as input; a recipe can have "
@@ -2727,52 +3613,57 @@ msgstr ""
 "Die Schritte verwenden {n} Schritte außerhalb der Auswahl als Eingabe; ein "
 "Rezept kann nur eine Eingabe haben."
 
-#: datacook/engine/recipes.py:307
+#: datacook/engine/recipes.py:320
 msgid "The start step is not on the path to the step."
 msgstr "Der Startschritt liegt nicht auf dem Weg zu diesem Schritt."
 
-#: datacook/engine/recipes.py:325
+#: datacook/engine/recipes.py:338
 msgid "The first recipe must end in a single step to merge."
 msgstr "Das erste Rezept muss zum Vereinen in einem einzigen Schritt enden."
 
-#: datacook/engine/recipes.py:327
+#: datacook/engine/recipes.py:340
 msgid "An import recipe can only be the first one of a merge."
 msgstr "Ein Import-Rezept kann beim Vereinen nur das erste sein."
 
-#: datacook/engine/recipes.py:375
+#: datacook/engine/recipes.py:388
 msgid ""
 "{name!r} is an import recipe (it starts with a reader): apply it to files."
 msgstr ""
 "{name!r} ist ein Import-Rezept (es beginnt mit einem Dateileser): auf "
 "Dateien anwenden."
 
-#: datacook/engine/recipes.py:378
+#: datacook/engine/recipes.py:391
 msgid "{name!r} needs a step to apply it to."
 msgstr "{name!r} braucht einen Schritt, auf den es angewendet wird."
 
-#: datacook/engine/recipes.py:402
+#: datacook/engine/recipes.py:415
 msgid "Only an import recipe with one reader can be applied to files."
 msgstr ""
 "Nur ein Import-Rezept mit genau einem Dateileser kann auf Dateien angewendet "
 "werden."
 
-#: datacook/engine/recipes.py:407
+#: datacook/engine/recipes.py:420
 msgid "The recipe's first step does not read a file."
 msgstr "Der erste Schritt des Rezepts liest keine Datei."
 
-#: datacook/engine/recipes.py:438
+#: datacook/engine/recipes.py:434
+#, python-brace-format
+msgid "Cannot read {path} with this recipe: {error}"
+msgstr "{path} kann mit diesem Rezept nicht gelesen werden: {error}"
+
+#: datacook/engine/recipes.py:455
 msgid "Recipe {name!r} needs columns that {target} does not have: {columns}"
 msgstr "Rezept {name!r} braucht Spalten, die {target} nicht hat: {columns}"
 
-#: datacook/engine/recipes.py:439
+#: datacook/engine/recipes.py:456
 msgid "the step"
 msgstr "der Schritt"
 
-#: datacook/engine/recipes.py:555
+#: datacook/engine/recipes.py:572
 msgid "A recipe needs a name."
 msgstr "Ein Rezept braucht einen Namen."
 
-#: datacook/engine/recipes.py:574
+#: datacook/engine/recipes.py:591
 msgid "Select at least two recipes to merge."
 msgstr "Mindestens zwei Rezepte zum Vereinen auswählen."
 
@@ -2800,6 +3691,9 @@ msgid ""
 msgstr ""
 "Die folgenden Schritte verwenden Spalten, die der vorherige Schritt nicht "
 "hat: {columns}"
+
+#~ msgid "Read a comma separated values file."
+#~ msgstr "Eine CSV-Datei (kommagetrennte Werte) lesen."
 
 #~ msgid "import"
 #~ msgstr "Import"
@@ -2897,9 +3791,6 @@ msgstr ""
 #~ msgid "Rename the dataset."
 #~ msgstr "Datensatz umbenennen."
 
-#~ msgid "Rename dataset"
-#~ msgstr "Datensatz umbenennen"
-
 #~ msgid "Rename the dataset or do string operations on features names."
 #~ msgstr "Datensatz umbenennen / Merkmalsnamen ändern"
 
@@ -2978,20 +3869,11 @@ msgstr ""
 #~ msgid "Extract time info"
 #~ msgstr "Zeitinformationen extrahieren"
 
-#~ msgid "Date format"
-#~ msgstr "Zeitformat"
-
 #~ msgid "Apply custom transformer to dataset"
 #~ msgstr "Benutzerdefinierten Transformierer auf Datensatz anwenden"
 
 #~ msgid "Apply transformer"
 #~ msgstr "Transformierer anwenden"
-
-#~ msgid "Train estimator"
-#~ msgstr "Estimator trainieren"
-
-#~ msgid "Default"
-#~ msgstr "Standard"
 
 #~ msgid "Left"
 #~ msgstr "Links"
@@ -3065,12 +3947,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Sort by feature"
 #~ msgstr "Merkmal aufteilen"
-
-#~ msgid "Orientation"
-#~ msgstr "Orientierung"
-
-#~ msgid "Ignore index"
-#~ msgstr "Index ignorieren"
 
 #~ msgid "Resample dataframe to groups."
 #~ msgstr "Datensatz mit benutzerdefiniertem Intervall resamplen"
@@ -3205,9 +4081,6 @@ msgstr ""
 #~ msgid "Reset"
 #~ msgstr "Zurücksetzen"
 
-#~ msgid "Sort dataset based on index."
-#~ msgstr "Datensatz anhand von Index sortieren."
-
 #~ msgid "Split by gaps"
 #~ msgstr "Nach Lücken im Index teilen"
 
@@ -3270,12 +4143,6 @@ msgstr ""
 #~ msgid "Execute recipe"
 #~ msgstr "Rezept ausführen"
 
-#~ msgid "Merge operations."
-#~ msgstr "Operationen vereinen"
-
-#~ msgid "Merge recipes"
-#~ msgstr "Rezepte vereinen"
-
 #~ msgid "Deletes selected rows"
 #~ msgstr "Gewählte Zeilen entfernen"
 
@@ -3284,9 +4151,6 @@ msgstr ""
 
 #~ msgid "Use selected row as header"
 #~ msgstr "Zeile als Header setzen"
-
-#~ msgid "Set as header"
-#~ msgstr "Als Header setzen"
 
 #~ msgid "Extract value"
 #~ msgstr "Wert Extrahieren"
@@ -3305,9 +4169,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Show basic info of the estimator"
 #~ msgstr "Allgemeine Informationen zum Datensatz anzeigen"
-
-#~ msgid "Default (NaN)"
-#~ msgstr "Standard (NaN)"
 
 #~ msgid "Linear"
 #~ msgstr "Linear"
@@ -3332,9 +4193,6 @@ msgstr ""
 
 #~ msgid "Trim values above / below a specified threshold."
 #~ msgstr "Trimme Werte basierend auf benutzerdefinierten Grenzen."
-
-#~ msgid "Trim values"
-#~ msgstr "Werte trimmen"
 
 #~ msgid "Trim lower"
 #~ msgstr "Trimme tiefe Werte"
@@ -3362,9 +4220,6 @@ msgstr ""
 
 #~ msgid "Limit NaN filling"
 #~ msgstr "NaN-Füllen limitieren"
-
-#~ msgid "Fill NaN values"
-#~ msgstr "NaN-Werte füllen"
 
 #~ msgid "Replace with fixed value"
 #~ msgstr "Mit fixem Wert ersetzen"
@@ -3511,12 +4366,6 @@ msgstr ""
 #~ msgid "Minute"
 #~ msgstr "Minute"
 
-#~ msgid "Second"
-#~ msgstr "Sekunde"
-
-#~ msgid "Microseconds"
-#~ msgstr "Mikrosekunden"
-
 #~ msgid "Calendar week"
 #~ msgstr "Kalenderwoche"
 
@@ -3656,9 +4505,6 @@ msgstr ""
 
 #~ msgid "Feature info"
 #~ msgstr "Merkmalinfo"
-
-#~ msgid "Table view"
-#~ msgstr "Tabelle"
 
 #~ msgid "Index list"
 #~ msgstr "Indexliste"
@@ -3832,10 +4678,6 @@ msgstr ""
 #~ msgstr "Ende"
 
 #, fuzzy
-#~ msgid "Convert Dtypes"
-#~ msgstr "Zu Boolean konvertieren"
-
-#, fuzzy
 #~ msgid "Convert integers"
 #~ msgstr "Integer"
 
@@ -3917,15 +4759,7 @@ msgstr ""
 #~ msgstr "Jahr"
 
 #, fuzzy
-#~ msgid "milliseconds"
-#~ msgstr "Mikrosekunden"
-
-#, fuzzy
 #~ msgid "microsconds"
-#~ msgstr "Mikrosekunden"
-
-#, fuzzy
-#~ msgid "nanoseconds"
 #~ msgstr "Mikrosekunden"
 
 #~ msgid "New"
@@ -3934,10 +4768,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Extract localized day name"
 #~ msgstr "Als einzelnen Datensatz exportieren"
-
-#, fuzzy
-#~ msgid "Filter dataset"
-#~ msgstr "Nach Kategorie teilen"
 
 #, fuzzy
 #~ msgid "Get group."
@@ -4001,10 +4831,6 @@ msgstr ""
 #~ msgstr "Schwelle"
 
 #, fuzzy
-#~ msgid "Column name"
-#~ msgstr "Spalte 1"
-
-#, fuzzy
 #~ msgid "Uniquify columns"
 #~ msgstr "Nach Merkmal"
 
@@ -4028,12 +4854,6 @@ msgstr ""
 #~ msgstr "Nicht verfügbar"
 
 #~ msgid "sources"
-#~ msgstr "Quellen"
-
-#~ msgid "Dataset name"
-#~ msgstr "Datensatzname"
-
-#~ msgid "Sources"
 #~ msgstr "Quellen"
 
 #~ msgid "Lines of code"
@@ -4075,9 +4895,6 @@ msgstr ""
 #~ msgid "Process"
 #~ msgstr "Prozess"
 
-#~ msgid "Timestamps"
-#~ msgstr "Länge"
-
 #~ msgid "Modification"
 #~ msgstr "Modifikation"
 
@@ -4113,9 +4930,6 @@ msgstr ""
 
 #~ msgid "Single"
 #~ msgstr "Einzeln"
-
-#~ msgid "Auto"
-#~ msgstr "Auto"
 
 #~ msgid "Max iterations"
 #~ msgstr "Maximale Iterationen"
@@ -4233,21 +5047,11 @@ msgstr ""
 #~ msgid "Dataset from code"
 #~ msgstr "Code für Datensatz"
 
-#, fuzzy
-#~ msgid "Detect default NA values"
-#~ msgstr "Merkmal für NaN-Werte"
-
 #~ msgid "Exporting..."
 #~ msgstr "Exportiere..."
 
-#~ msgid "Data file"
-#~ msgstr "Datendatei"
-
 #~ msgid "Export successful."
 #~ msgstr "Export erfolgreich."
-
-#~ msgid "Importing..."
-#~ msgstr "Importiere..."
 
 #~ msgid "Documentation"
 #~ msgstr "Dokumentation"
@@ -4263,9 +5067,6 @@ msgstr ""
 
 #~ msgid "No activation"
 #~ msgstr "Keine Aktivierung"
-
-#~ msgid "Channels first"
-#~ msgstr "Kanäle zuerst"
 
 #~ msgid "Channels last"
 #~ msgstr "Kanäle zuletzt"
@@ -4330,9 +5131,6 @@ msgstr ""
 #~ msgid "no"
 #~ msgstr "Nein"
 
-#~ msgid "yes"
-#~ msgstr "Ja"
-
 #~ msgid "Plot the groups in a line graph."
 #~ msgstr "Gruppen als Liniengraph plotten"
 
@@ -4369,14 +5167,8 @@ msgstr ""
 #~ msgid "Original dataset"
 #~ msgstr "Ursprünglicher Datensatz"
 
-#~ msgid "Take a random sample from dataset."
-#~ msgstr "Zufällige Stichprobe nehmen"
-
 #~ msgid "Smallest"
 #~ msgstr "Kleinste"
-
-#~ msgid "Filter"
-#~ msgstr "Filtern"
 
 #~ msgid "Bin values into intervals"
 #~ msgstr "Werte in Intervalle einteilen"

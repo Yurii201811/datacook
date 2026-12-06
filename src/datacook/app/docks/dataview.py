@@ -45,6 +45,8 @@ DESCENDING = QtCore.Qt.SortOrder.DescendingOrder
 SORT_JOB = "sort"
 PREFETCH_PAGE = 512
 """Rows prefetched beyond the visible ones."""
+PREFETCH_COLS = 2
+"""Extra columns prefetched beyond the visible ones."""
 
 
 class SlotPage(QtWidgets.QWidget):
@@ -70,6 +72,7 @@ class SlotPage(QtWidgets.QWidget):
         self._prefetch_timer.timeout.connect(self.prefetch)
         table = self.viewer.table_data
         table.verticalScrollBar().valueChanged.connect(self._schedule_prefetch)
+        table.horizontalScrollBar().valueChanged.connect(self._schedule_prefetch)
         slot.holder.changed.connect(self._schedule_prefetch)
         slot.state_changed.connect(self._on_state_changed)
         self.viewer.sort_requested.connect(self._on_sort_requested)
@@ -94,19 +97,27 @@ class SlotPage(QtWidgets.QWidget):
     # --- prefetch ----------------------------------------------------------------------
     def prefetch(self) -> None:
         """Convert the visible rows plus one page ahead on the view pool."""
+        if self is not self.data_view.page:
+            return
         model = self.model
         n_rows = model.rowCount()
-        if self.slot.holder.df is None or n_rows == 0:
+        n_cols = model.columnCount()
+        if self.slot.holder.df is None or n_rows == 0 or n_cols == 0:
             return
         table = self.viewer.table_data
         first = max(table.rowAt(0), 0)
         last = table.rowAt(table.viewport().height())
         last = n_rows - 1 if last < 0 else last
+        first_col = max(table.columnAt(0), 0)
+        last_col = table.columnAt(max(table.viewport().width() - 1, 0))
+        last_col = n_cols - 1 if last_col < 0 else min(last_col + PREFETCH_COLS, n_cols - 1)
+        columns = range(first_col, max(last_col, first_col) + 1)
         self.data_view.app.jobs.submit_view(
             f"prefetch-{self.key}",
             model.prefetch,
             first,
             min(last + PREFETCH_PAGE, n_rows - 1),
+            columns,
             on_done=lambda _f: None,
         )
 
@@ -213,6 +224,7 @@ class DataView(QtWidgets.QWidget):
         self.stack.setCurrentWidget(self.pages[display])
         self.app.state.sort = None  # the sort belonged to the other frame
         self._update_overlay(self.pages[display])
+        self.pages[display]._schedule_prefetch()
 
     def _on_slot_changed(self, page: SlotPage) -> None:
         sort = self.app.state.sort

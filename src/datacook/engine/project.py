@@ -40,22 +40,31 @@ def to_dict(session: Session) -> dict[str, Any]:
     return {"format": FORMAT, "version": VERSION, "nodes": nodes}
 
 
-def from_dict(session: Session, data: dict[str, Any]) -> None:
-    if data.get("format") != FORMAT:
+def from_dict(session: Session, data: Any) -> None:
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise ProjectError("not a DataCook project")
     version = data.get("version")
-    if not isinstance(version, int) or version > VERSION:
+    if type(version) is not int or not (1 <= version <= VERSION):
         msg = f"unsupported project version {version!r} (supported: <= {VERSION})"
         raise ProjectError(msg)
-    for entry in data["nodes"]:
+    nodes = data.get("nodes")
+    if not isinstance(nodes, list):
+        raise ProjectError("invalid project: 'nodes' must be a list")
+    for entry in nodes:
+        if not isinstance(entry, dict):
+            raise ProjectError("invalid project: each node entry must be an object")
         try:
             record = record_from_json(entry, session.registry)
-        except (KeyError, ValueError) as e:
+        except (KeyError, TypeError, ValueError) as e:
             msg = f"node {entry.get('id')!r}: {e}"
             raise ProjectError(msg) from e
+        parents = entry.get("parents", [])
+        if not isinstance(parents, list) or not isinstance(entry.get("id"), str):
+            msg = f"node {entry.get('id')!r}: invalid 'id' or 'parents'"
+            raise ProjectError(msg)
         session.add(
             record,
-            entry.get("parents", []),
+            parents,
             name=entry.get("name"),
             comment=entry.get("comment"),
             node_id=entry["id"],

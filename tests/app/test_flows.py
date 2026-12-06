@@ -442,3 +442,46 @@ def test_new_project_clears_tree_and_history(app: AppController, fake: FakeSessi
     assert len(fake) == 0
     assert not app.commands.can_undo()
     assert app.commands.is_clean()
+
+
+def test_node_slot_recovers_from_error_on_materialized(
+    app: AppController, fake: FakeSession
+) -> None:
+    _root, a, _ = _chain(app)
+    app.state.current = a
+    fake.fail(fake.pending(a)[0], OpError("boom"), failing=a)
+    drain(app)
+    assert app.nodes.slot.state == SlotState.ERROR
+    # Materializing the node (e.g. from another path or retry) must clear ERROR -> READY.
+    fake.put(a, frame(3))
+    drain(app)
+    assert app.nodes.slot.state == SlotState.READY
+    assert app.nodes.slot.frame is not None
+    assert len(app.nodes.slot.frame) == 3
+    check_invariant(app)
+
+
+def test_preview_commit_with_params_avoids_extra_preview_job(
+    app: AppController, fake: FakeSession
+) -> None:
+    root, *_ = _chain(app)
+    fake.put(root, frame(10))
+    drain(app)
+    app.preview.start_add("head", [root])
+    assert fake.pending_previews() == []
+    nid = app.preview.commit(rows.Head.Params(n=4))
+    assert nid is not None
+    assert fake.pending_previews() == []
+
+
+def test_bridge_and_jobs_ignore_work_after_close(app: AppController, fake: FakeSession) -> None:
+    root, *_ = _chain(app)
+    app.close()
+    job = app.jobs.request("current", root, lambda _r: None)
+    assert job.cancelled
+    assert len(app.jobs) == 0
+    # Posting to a closed bridge must be a no-op (no RuntimeError or queued items).
+    called: list[int] = []
+    app.bridge.post(called.append, 1)
+    app.bridge.flush()
+    assert called == []

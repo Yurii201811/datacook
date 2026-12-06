@@ -135,6 +135,12 @@ class ColumnsChooser(QtWidgets.QListWidget):
         self._fill(list(value or []))
         self._emit()
 
+    def retranslate(self) -> None:
+        for i in range(self.count()):
+            item = self.item(i)
+            if item is not None and item.text() not in self._columns:
+                item.setToolTip(str(_("Not a column of the input (yet)")))
+
 
 class ColumnMapEditor(QtWidgets.QTableWidget):
     """`{column: value}`: one row per input column; a row counts if its value is not empty.
@@ -237,6 +243,9 @@ class ColumnMapEditor(QtWidgets.QTableWidget):
         self._fill({str(k): self._format(v) for k, v in (value or {}).items()})
         self.value_changed.emit(self.get_value())
 
+    def retranslate(self) -> None:
+        self.setHorizontalHeaderLabels([str(_("Column")), str(_("Value"))])
+
 
 class CodeEditor(QtWidgets.QPlainTextEdit):
     """Python code (monospace)."""
@@ -292,6 +301,9 @@ class FileEdit(QtWidgets.QWidget):
 
     def set_value(self, value: object) -> None:
         self.line_edit.setText("" if value is None else str(value))
+
+    def retranslate(self) -> None:
+        self.button.setToolTip(str(_("Choose a file")))
 
 
 # --- factories for PydanticForm ----------------------------------------------------------

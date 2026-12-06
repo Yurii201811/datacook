@@ -1,11 +1,12 @@
 """Column ops: select, drop, rename, move, sort, change dtypes, copy, combine, calculate."""
 
-import ast
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, Self
+lazy import ast
 
 import pydantic
 from pydantic import Field
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base
@@ -283,8 +284,6 @@ class Downcast(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         part = frame[params.columns].apply(pd.to_numeric, downcast=params.downcast)
         return frame.assign(**part)

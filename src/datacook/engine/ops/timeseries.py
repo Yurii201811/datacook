@@ -6,10 +6,11 @@ The old pandastools accessor ops (`index_to_secs`, `detect_gaps`, `tolerance_ban
 plain pandas expressions here. See `datacook.engine.timecol` for the time column.
 """
 
-import ast
 from typing import TYPE_CHECKING, Any, Literal, Self
+lazy import ast
 
 from pydantic import Field, model_validator
+lazy import pandas as pd
 
 from datacook.engine import categories
 from datacook.engine.ops import base, series
@@ -20,8 +21,6 @@ from datacook.i18n import N_, _
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-    import pandas as pd
 
     from datacook.engine.frames import Frame
 
@@ -52,8 +51,6 @@ class SetTimeColumn(base.Op):
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         frame = inputs[0]
         _check_column(frame, params.time_column)
-        import pandas as pd
-
         dtype = frame[params.time_column].dtype
         if not (is_datetime(str(dtype)) or pd.api.types.is_numeric_dtype(dtype)):
             msg = f"{params.time_column!r} is {dtype}: convert it to date / time first"
@@ -144,8 +141,6 @@ class Resample(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _check_column(frame, params.time_column)
         if params.by:
@@ -389,8 +384,6 @@ class DetectGaps(base.Op):
 
     @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        import pandas as pd
-
         frame = inputs[0]
         _check_column(frame, params.time_column)
         gap = pd.Timedelta(params.max_gap) if isinstance(params.max_gap, str) else params.max_gap
@@ -661,8 +654,12 @@ class ToleranceBands(base.Op):
                 window = frame.rolling(params.window, **cls._kwargs(params))[column]
             else:
                 window = frame[column].rolling(params.window, **cls._kwargs(params))
-            values[f"{column}_lower"] = window.min().clip(upper=frame[column] * (1 - params.pct))
-            values[f"{column}_upper"] = window.max().clip(lower=frame[column] * (1 + params.pct))
+            values[f"{column}_lower"] = window.min().clip(
+                upper=frame[column] - frame[column].abs() * params.pct
+            )
+            values[f"{column}_upper"] = window.max().clip(
+                lower=frame[column] + frame[column].abs() * params.pct
+            )
         return frame.assign(**values)
 
     @classmethod
@@ -678,8 +675,12 @@ class ToleranceBands(base.Op):
                 window += f"[{base.literal(column)}]"
             else:
                 window = base.format_call(f"{source}.rolling", args, cls._kwargs(params))
-            values[f"{column}_lower"] = f"{window}.min().clip(upper={source} * (1 - {pct}))"
-            values[f"{column}_upper"] = f"{window}.max().clip(lower={source} * (1 + {pct}))"
+            values[f"{column}_lower"] = (
+                f"{window}.min().clip(upper={source} - {source}.abs() * {pct})"
+            )
+            values[f"{column}_upper"] = (
+                f"{window}.max().clip(lower={source} + {source}.abs() * {pct})"
+            )
         return series.assign_code(var, output, values)
 
     @classmethod

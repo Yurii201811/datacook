@@ -18,6 +18,7 @@ from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook.app.uimodules import DockSpec
 from datacook.i18n import _
+lazy from datacook.app.application import add_language_menu
 
 
 if TYPE_CHECKING:
@@ -335,8 +336,6 @@ def create(app: AppController, window: MainWindow) -> QtWidgets.QWidget:
 
 def install(app: AppController, window: MainWindow) -> None:
     """View > Language menu (the language switch lives in `application`)."""
-    from datacook.app.application import add_language_menu
-
     add_language_menu(app, window)
 
 

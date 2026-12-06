@@ -19,18 +19,21 @@ Every dialog is a replaceable hook (`ask_open_path`, `ask_save_path`, `confirm_d
 without modal dialogs.
 """
 
-import json
 import pathlib
 from typing import TYPE_CHECKING, Any, Literal, cast
+lazy import json
+lazy import uuid
 
-from prettyqt import custom_widgets
 from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook import i18n
-from datacook.app.widgets.readerdialog import ReaderDialog
-from datacook.engine import project
-from datacook.engine.formats import FormatRegistry
 from datacook.i18n import _
+lazy from datacook.app.widgets.paramsform import ParamsForm
+lazy from datacook.app.widgets.readerdialog import ReaderDialog
+lazy from datacook.app.widgets.sampledialog import SampleDatasetDialog
+lazy from datacook.engine import project
+lazy from datacook.engine.formats import COMPRESSION_EXTENSIONS, FormatRegistry
+lazy from datacook.engine.ops.sources import ReadVegaDataset
 
 
 if TYPE_CHECKING:
@@ -46,7 +49,7 @@ if TYPE_CHECKING:
 
 PROJECT_SUFFIX = ".datacook"
 MAX_RECENT = 10
-EXPORT_WRITERS = ("csv", "parquet", "excel")
+EXPORT_WRITERS = ("csv", "json", "parquet", "feather", "excel")
 EXPORT_SLOT = "export"
 
 type SaveChoice = Literal["save", "discard", "cancel"]
@@ -69,6 +72,7 @@ class ProjectController(QtCore.QObject):
         self.app = app
         self.formats = FormatRegistry(app.session.registry)
         self.path: pathlib.Path | None = None
+        self._active_exports: set[pathlib.Path] = set()
         # dialog hooks (replace in tests)
         self.confirm_discard: Callable[[], bool] = self._confirm_discard
         self.ask_save_changes: Callable[[], SaveChoice] = self._ask_save_changes
@@ -195,12 +199,18 @@ class ProjectController(QtCore.QObject):
     def reader_filters(self) -> str:
         parts = []
         all_exts: list[str] = []
+        comp_exts = sorted(COMPRESSION_EXTENSIONS)
         for fmt in self.formats.formats():
             if fmt.reader is None or not getattr(fmt.reader, "extensions", ()):
                 continue
-            exts = tuple(fmt.reader.extensions)  # ty: ignore[missing-attribute]
+            raw_exts = tuple(fmt.reader.extensions)  # ty: ignore[missing-attribute]
+            exts = raw_exts
+            if getattr(fmt.reader, "supports_file_compression", False):
+                compressed = tuple(f"{ext}{c}" for ext in raw_exts for c in comp_exts)
+                exts = (*raw_exts, *compressed)
             all_exts.extend(exts)
-            title = fmt.title if fmt.available() else f"{fmt.title} ({_('needs')} {fmt.extra})"
+            available = fmt.reader.available()
+            title = fmt.title if available else f"{fmt.title} ({_('needs')} {fmt.extra})"
             parts.append(_filter(title, exts))
         return ";;".join([_filter(_("All data files"), tuple(all_exts)), *parts])
 
@@ -231,6 +241,37 @@ class ProjectController(QtCore.QObject):
         if record is None:
             return None
         node_id = self.app.commands.add_node(record)
+        self.app.state.current = node_id
+        return node_id
+
+    def open_sample_dataset(self, dataset: str | None = None) -> str | None:
+        """Open a Vega sample dataset (or show the searchable picker when `dataset` is None)."""
+        if not ReadVegaDataset.available():
+            msg = str(_("{title} needs the extra {extra!r}")).format(
+                title=ReadVegaDataset.title, extra=ReadVegaDataset.extra
+            )
+            self.app.notify(msg, "error")
+            return None
+        name: str | None = dataset
+        comment = ""
+        if dataset is not None:
+            record = ReadVegaDataset.record(dataset=dataset)
+        else:
+            dialog = SampleDatasetDialog(self.app, self.parent_widget())
+            try:
+                if not self.exec_dialog(dialog):
+                    return None
+                record = dialog.record()
+                info = dialog.selected_info()
+                if info is not None:
+                    name = info.name
+                    comment = info.description
+            finally:
+                dialog.stop()
+                dialog.deleteLater()
+        if record is None:
+            return None
+        node_id = self.app.commands.add_node(record, name=name, comment=comment or None)
         self.app.state.current = node_id
         return node_id
 
@@ -266,9 +307,20 @@ class ProjectController(QtCore.QObject):
             if params is None:
                 return False
         target = pathlib.Path(path)
+        resolved = target.resolve()
+        if resolved in self._active_exports:
+            self.app.notify(
+                str(_("Export to {path} is already running.")).format(path=target.name),
+                "warning",
+                node_id,
+            )
+            return False
+        self._active_exports.add(resolved)
         session = cast("Session", self.app.session)
+        slot = f"{EXPORT_SLOT}:{uuid.uuid4().hex}"
 
         def done(future: concurrent.futures.Future[Any]) -> None:
+            self._active_exports.discard(resolved)
             try:
                 future.result()
             except Exception as e:  # noqa: BLE001 - reported to the user
@@ -279,7 +331,7 @@ class ProjectController(QtCore.QObject):
             self.exported.emit(target)
 
         self.app.jobs.submit_view(
-            EXPORT_SLOT, writer.write, session, node_id, target, params, on_done=done
+            slot, writer.write, session, node_id, target, params, on_done=done
         )
         return True
 
@@ -360,17 +412,75 @@ class ProjectController(QtCore.QObject):
     def _ask_writer_params(self, writer: type[Writer]) -> Params | None:
         if not writer.Params.model_fields:
             return writer.Params()
-        dialog = custom_widgets.PydanticDialog(
+        dialog = _WriterParamsDialog(
             writer.Params,
             title=str(_("Export {title}")).format(title=writer.title),
-            translate=i18n.translate,
             parent=self.parent_widget(),
         )
         try:
             params = dialog.get_value() if self.exec_dialog(dialog) else None
         finally:
             dialog.deleteLater()
-        return cast("Params | None", params)
+        return params
+
+
+class _WriterParamsDialog(QtWidgets.QDialog):
+    """Export-options dialog backed by DataCook's `ParamsForm`."""
+
+    def __init__(
+        self,
+        model: type[Params],
+        *,
+        title: str,
+        parent: QtWidgets.QWidget | None = None,
+    ):
+        super().__init__(parent)
+        self.setObjectName("writer-params-dialog")
+        self.setWindowTitle(title)
+        self.resize(440, 360)
+        self.form = ParamsForm(model, debounce_ms=0, translate=i18n.translate)
+        self.form.configure_layout(margins=(0, 4, 8, 4), vertical_spacing=8, horizontal_spacing=10)
+
+        scroll = QtWidgets.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        container = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(container)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(self.form)
+        box.addStretch(1)
+        scroll.setWidget(container)
+
+        self.buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok
+            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
+        )
+        ok_button = self.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+        if ok_button is not None:
+            ok_button.setProperty("primary", True)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self.form.errors_changed.connect(self._on_errors)
+
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
+        layout.addWidget(scroll, 1)
+        layout.addWidget(self.buttons)
+        self._on_errors(self.form.get_errors())
+
+    def _on_errors(self, errors: dict[str, str]) -> None:
+        button = self.buttons.button(QtWidgets.QDialogButtonBox.StandardButton.Ok)
+        if button is not None:
+            button.setEnabled(not errors)
+
+    def get_value(self) -> Params | None:
+        return cast("Params | None", self.form.get_value())
+
+    def accept(self) -> None:
+        if self.get_value() is not None:
+            super().accept()
 
 
 # --- menu --------------------------------------------------------------------------------
@@ -400,6 +510,7 @@ class ProjectMenu(QtCore.QObject):
         self.save_action = action(_("&Save project"), controller.save, "Ctrl+S")
         self.save_as_action = action(_("Save project &as…"), controller.save_as, "Ctrl+Shift+S")
         self.open_data_action = action(_("Open &data file…"), controller.open_data, "Ctrl+Shift+O")
+        self.open_sample_action = action(_("Open &sample dataset…"), controller.open_sample_dataset)
         self.export_menu = QtWidgets.QMenu(str(_("&Export")), window)
         writers = controller.formats.writers
         for writer_id in EXPORT_WRITERS:
@@ -419,6 +530,7 @@ class ProjectMenu(QtCore.QObject):
         menu.addAction(self.save_as_action)
         menu.addSeparator()
         menu.addAction(self.open_data_action)
+        menu.addAction(self.open_sample_action)
         menu.addMenu(self.export_menu)
         menu.addSeparator()
         self._update_recent()

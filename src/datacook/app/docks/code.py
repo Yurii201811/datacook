@@ -39,6 +39,7 @@ class CodeController(QtCore.QObject):
         self.editor = editor
         self.text = ""
         self.spans: dict[str, tuple[int, int]] = {}
+        self._last_error_lines: dict[int, str] = {}
         self._timer = QtCore.QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -85,12 +86,14 @@ class CodeController(QtCore.QObject):
                 lines[first] = f"{type(error).__name__}: {error}"
         return lines
 
-    def update_markers(self) -> None:
+    def update_markers(self, *, scroll: bool = True) -> None:
         """Error markers plus the current node's span (both are extra selections)."""
-        self.editor.set_line_markers(self.error_lines(), kind="error")
-        self._highlight_span()
+        errors = self.error_lines()
+        self._last_error_lines = errors
+        self.editor.set_line_markers(errors, kind="error")
+        self._highlight_span(scroll=scroll)
 
-    def _highlight_span(self) -> None:
+    def _highlight_span(self, *, scroll: bool = True) -> None:
         selections = [s for s in self.editor.extraSelections() if not _is_span(s)]
         if (span := self.current_span()) is not None:
             doc = self.editor.document()
@@ -108,26 +111,31 @@ class CodeController(QtCore.QObject):
                     selection.format.setProperty(_SPAN_PROPERTY, True)
                     selection.cursor = QtGui.QTextCursor(block)
                     selections.append(selection)
-                cursor = QtGui.QTextCursor(end)
-                self.editor.setTextCursor(cursor)
-                self.editor.ensureCursorVisible()
-                self.editor.setTextCursor(QtGui.QTextCursor(start))
-                self.editor.ensureCursorVisible()
+                if scroll:
+                    cursor = QtGui.QTextCursor(end)
+                    self.editor.setTextCursor(cursor)
+                    self.editor.ensureCursorVisible()
+                    self.editor.setTextCursor(QtGui.QTextCursor(start))
+                    self.editor.ensureCursorVisible()
         self.editor.setExtraSelections(selections)
 
     # --- signals -----------------------------------------------------------------------
     def _on_current_changed(self, _old: object, _new: object) -> None:
         if self._timer.isActive():
             return  # the pending render highlights the new span
-        self._highlight_span()
+        self._highlight_span(scroll=True)
 
     def _on_error(self, _nid: str, _exc: object) -> None:
         if not self._timer.isActive():
-            self.update_markers()
+            self.update_markers(scroll=False)
 
     def _on_results(self, ids: tuple[str, ...]) -> None:
-        if not self._timer.isActive() and any(i in self.spans for i in ids):
-            self.update_markers()
+        if (
+            not self._timer.isActive()
+            and any(i in self.spans for i in ids)
+            and self.error_lines() != self._last_error_lines
+        ):
+            self.update_markers(scroll=False)
 
 
 _SPAN_PROPERTY = QtGui.QTextFormat.Property.UserProperty + 1

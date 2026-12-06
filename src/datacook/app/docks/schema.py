@@ -143,8 +143,18 @@ class SchemaWidget(QtWidgets.QWidget):
         self._stats_key: tuple[int, Any] | None = None
         """(epoch, column) of the requested / shown statistics."""
         self._selecting = False
-        for name, model in self.models.items():
-            model.holder.changed.connect(functools.partial(self._on_holder_changed, name))
+        self._dirty = False
+        self._alive = [True]
+        alive = self._alive
+        jobs = app.jobs
+
+        def _on_destroyed(_obj: object = None) -> None:
+            alive[0] = False
+            jobs.cancel(PROFILE_SLOT)
+
+        self.destroyed.connect(_on_destroyed)
+        self.models["node"].holder.changed.connect(self._on_node_holder_changed)
+        self.models["preview"].holder.changed.connect(self._on_preview_holder_changed)
         app.state.display_changed.connect(self._on_display_changed)
         app.state.column_changed.connect(self._on_column_changed)
         app.state.language_changed.connect(self.retranslate)
@@ -182,6 +192,12 @@ class SchemaWidget(QtWidgets.QWidget):
         self._epoch += 1
         self.refresh()
 
+    def _on_node_holder_changed(self, _origin: object = None) -> None:
+        self._on_holder_changed("node")
+
+    def _on_preview_holder_changed(self, _origin: object = None) -> None:
+        self._on_holder_changed("preview")
+
     def _on_holder_changed(self, name: str, _origin: object = None) -> None:
         if name == self._display:
             self._epoch += 1
@@ -190,8 +206,18 @@ class SchemaWidget(QtWidgets.QWidget):
     def _on_column_changed(self, _column: object) -> None:
         self.refresh()
 
+    def showEvent(self, event: Any) -> None:  # noqa: N802
+        super().showEvent(event)
+        if self._dirty:
+            self.refresh()
+
     def refresh(self) -> None:
         """Select the row of `state.column` and (re)request its statistics."""
+        if self.window().isVisible() and not self.isVisible():
+            self._dirty = True
+            self._clear_profile()
+            return
+        self._dirty = False
         position = self._position(self.app.state.column)
         self._select_row(position)
         source = self.holder.source
@@ -265,7 +291,7 @@ class SchemaWidget(QtWidgets.QWidget):
 
     def _on_stats(self, key: tuple[int, Any], future: concurrent.futures.Future[Any]) -> None:
         """GUI thread: show the statistics if they still belong to what is displayed."""
-        if key != self._stats_key:
+        if not self._alive[0] or key != self._stats_key:
             logger.debug("dropping stale column statistics for %r", key[1])
             return
         try:

@@ -129,7 +129,7 @@ feature without a row saying where it went or which owner decision dropped it. O
 ## Commands
 
 ```bash
-uv sync --all-extras          # setup (Python 3.14)
+uv sync --all-extras          # setup (Python 3.15)
 uv run pytest                 # tests
 uv run ruff check . && uv run ruff format --check .
 uv run ty check               # type check (warnings fail too)
@@ -142,11 +142,11 @@ ARROW_DEFAULT_MEMORY_POOL=system uv run python tools/bench_memory.py engine_keep
 ```
 
 CI (`.github/workflows/build.yml`, copier-phil65 template): ruff, ruff format, ty, pytest on
-3.14 (+ 3.15 allowed to fail), Linux/macOS/Windows; plus `test-free-threaded`: engine tests
-and the Qt-free app core tests (`tests/test_app_core.py`) on 3.14t with `PYTHON_GIL=0` (no
+3.15 (+ 3.16 allowed to fail), Linux/macOS/Windows; plus `test-free-threaded`: engine tests
+and the Qt-free app core tests (`tests/test_app_core.py`) on 3.15t with `PYTHON_GIL=0` (no
 Qt installed, allowed to fail). App (Qt) tests go to `tests/app/` (offscreen), which
 `tests/conftest.py` skips when PySide6 is missing. Locally:
-`uv venv -p 3.14t <dir>`, `uv pip install --no-deps -e .` + the engine deps (see the job).
+`uv venv -p 3.15t <dir>`, `uv pip install --no-deps -e .` + the engine deps (see the job).
 Docs: `documentation.yml` -> GitHub Pages.
 
 ## Conventions

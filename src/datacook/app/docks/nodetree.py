@@ -15,6 +15,7 @@ from prettyqt.qt import QtCore, QtGui, QtWidgets
 
 from datacook.app.uimodules import DockSpec
 from datacook.i18n import _
+lazy from datacook.engine.restructure import StepError
 
 
 if TYPE_CHECKING:
@@ -139,6 +140,8 @@ class NodeTreeModel(QtCore.QAbstractItemModel):
         self.beginResetModel()
         self._children = {None: []}
         self._parent = {}
+        self._keys.clear()
+        self._ids.clear()
         for node in self.session.nodes():  # parents first
             self._attach(node.id, node.parents[0] if node.parents else None)
         self._badged = self._badge_ids()
@@ -215,10 +218,28 @@ class NodeTreeModel(QtCore.QAbstractItemModel):
     # --- repaint -----------------------------------------------------------------------
     def refresh_ids(self, ids: Iterable[str]) -> None:
         last = self.columnCount() - 1
+        by_parent: dict[str | None, set[int]] = {}
         for nid in ids:
-            if nid in self._parent:
-                index = self.index_of(nid)
-                self.dataChanged.emit(index, index.siblingAtColumn(last))
+            if nid not in self._parent:
+                continue
+            parent = self._parent[nid]
+            by_parent.setdefault(parent, set()).add(self._children[parent].index(nid))
+        for parent, row_set in by_parent.items():
+            rows = sorted(row_set)
+            siblings = self._children[parent]
+            start = end = rows[0]
+            for row in rows[1:]:
+                if row == end + 1:
+                    end = row
+                else:
+                    self._emit_row_range(siblings, start, end, last)
+                    start = end = row
+            self._emit_row_range(siblings, start, end, last)
+
+    def _emit_row_range(self, siblings: list[str], start: int, end: int, last_col: int) -> None:
+        top_left = self.createIndex(start, 0, self._keys[siblings[start]])
+        bottom_right = self.createIndex(end, last_col, self._keys[siblings[end]])
+        self.dataChanged.emit(top_left, bottom_right)
 
     def _on_error(self, nid: str, _exc: object) -> None:
         # descendants show "upstream error" in their tooltip
@@ -488,8 +509,6 @@ class NodeTreeWidget(QtWidgets.QWidget):
 
     def remove_step(self, nid: str) -> bool:
         """Delete one step, keep the steps after it; refusals become an error message."""
-        from datacook.engine.restructure import StepError
-
         node = self.app.session.get(nid)
         children = [c.id for c in self.app.session.children(nid)]
         try:

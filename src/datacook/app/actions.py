@@ -99,7 +99,7 @@ class OpActions(QtCore.QObject):
         self.cancel_action = QtGui.QAction(window)
         self.cancel_action.setObjectName("action-cancel-preview")
         self.cancel_action.setShortcut("Esc")  # enabled only while a preview is open
-        self.cancel_action.triggered.connect(app.preview.cancel)
+        self.cancel_action.triggered.connect(self._on_cancel)
         app.state.language_changed.connect(self.retranslate)
         app.state.current_changed.connect(self._update_enabled)
         app.state.preview_changed.connect(self._update_enabled)
@@ -109,6 +109,12 @@ class OpActions(QtCore.QObject):
         """The main window (not stored: no Python reference cycle with it)."""
         parent = self.parent()
         return parent if isinstance(parent, QtWidgets.QWidget) else None
+
+    def _on_cancel(self) -> None:
+        if self.palette.isVisible():
+            self.palette.hide()
+            return
+        self.app.preview.cancel()
 
     # --- building ----------------------------------------------------------------------
     def _make_action(self, op: type[Op]) -> QtGui.QAction:
