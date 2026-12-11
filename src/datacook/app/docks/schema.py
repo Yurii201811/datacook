@@ -11,6 +11,9 @@
 - Categorical columns additionally list their categories (`CategoryModel`).
 - Labels go through `datacook.i18n.translate` (cutepandas `translate=`), retranslated on
   `AppState.language_changed`.
+- While the dock is a tab behind Parameters (or closed) no statistics are computed; they
+  are requested when it is shown. Qt keeps the widgets of a tab that is not current
+  `isVisible()`, so `install()` follows the dock's `visibilityChanged`.
 """
 
 import functools
@@ -144,6 +147,8 @@ class SchemaWidget(QtWidgets.QWidget):
         """(epoch, column) of the requested / shown statistics."""
         self._selecting = False
         self._dirty = False
+        self._shown = True
+        """False while the dock is closed or a tab behind another dock (`set_shown`)."""
         self._alive = [True]
         alive = self._alive
         jobs = app.jobs
@@ -206,6 +211,12 @@ class SchemaWidget(QtWidgets.QWidget):
     def _on_column_changed(self, _column: object) -> None:
         self.refresh()
 
+    def set_shown(self, shown: bool) -> None:
+        """The dock became visible / hidden (`QDockWidget.visibilityChanged`)."""
+        self._shown = shown
+        if shown and self._dirty:
+            self.refresh()
+
     def showEvent(self, event: Any) -> None:  # noqa: N802
         super().showEvent(event)
         if self._dirty:
@@ -213,7 +224,7 @@ class SchemaWidget(QtWidgets.QWidget):
 
     def refresh(self) -> None:
         """Select the row of `state.column` and (re)request its statistics."""
-        if self.window().isVisible() and not self.isVisible():
+        if not self._shown or (self.window().isVisible() and not self.isVisible()):
             self._dirty = True
             self._clear_profile()
             return
@@ -344,3 +355,9 @@ def create(app: AppController, window: MainWindow) -> QtWidgets.QWidget:
 
 
 DOCKS = (DockSpec("schema", _("Columns"), "right", create, tabify_with="params"),)
+
+
+def install(app: AppController, window: MainWindow) -> None:
+    widget = window.widgets["schema"]
+    if isinstance(widget, SchemaWidget):
+        window.docks["schema"].visibilityChanged.connect(widget.set_shown)
