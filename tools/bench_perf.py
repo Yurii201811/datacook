@@ -328,6 +328,9 @@ def _extra_records(session: Any) -> dict[str, Any]:
         "sort_multi": rec("sort_rows", by=["city", "ts"]),
         "sort_score": rec("sort_rows", by=["score"]),
         "drop_duplicates": rec("drop_duplicates", subset=["customer"]),
+        "drop_duplicates_last": rec("drop_duplicates", subset=["customer"], keep="last"),
+        "drop_duplicates_city_last": rec("drop_duplicates", subset=["city"], keep="last"),
+        "drop_duplicates_all_false": rec("drop_duplicates", keep=False),
         "dropna": rec("drop_missing"),
         "filter_missing": rec("filter_missing"),
         "sample": rec("sample", frac=0.5),
@@ -375,8 +378,8 @@ def phase_rowops(args: argparse.Namespace) -> dict[str, float]:
     read = session.add(session.registry["read_parquet"].record(path=str(parquet)))
     session.materialize(read.id)
     for label, record in _extra_records(session).items():
-        if label.startswith("sort"):
-            continue
+        if label.startswith(("sort", "drop_duplicates_")):
+            continue  # (preview cases)
         _timed(meter, f"full.{label}.s", lambda r=record: session.evaluate(r, [read]))
     return meter.results
 

@@ -333,3 +333,78 @@ def test_drop_duplicates_head_checks_a_prefix(monkeypatch: pytest.MonkeyPatch) -
                 seen.clear()
                 assert _same_head(rows.DropDuplicates, params, df, n) is not None
                 assert seen[0] < N  # a prefix first
+
+
+def _many_values_frame(kind: str) -> pd.DataFrame:
+    """Columns with many distinct values (each about 3 times), so a prefix narrows."""
+    rng = np.random.default_rng(5)
+    n = 2000
+    k = rng.integers(0, n // 3, n)
+    f = (k % 7 - 3) * 0.5  # 0.0 and -0.0, NaN below
+    f[rng.random(n) < 0.05] = np.nan
+    f[k % 11 == 0] = -0.0
+    df = pd.DataFrame({
+        "k": k,
+        "s": [f"v{v}" for v in k],
+        "f": f,
+        "o": pd.Series([v % 5 if v % 2 else float(v % 5) for v in k], dtype=object),
+        "t": pd.Timestamp("2024-01-01") + pd.to_timedelta(k, unit="h"),
+        "m": pd.array(k % 400, dtype="Int64"),
+        "b": k % 2 == 0,
+    })
+    df.loc[rng.random(n) < 0.05, ["s", "t", "m"]] = None
+    df.loc[3, ["s", "m"]] = None  # missing values in the prefix too
+    if kind == "numpy":
+        return df.set_axis(pd.Index([f"r{i % 97}" for i in range(n)]))  # not unique
+    arrow = frames.to_arrow_dtypes(df.drop(columns=["o"])).assign(o=df["o"])
+    if kind == "chunked":
+        return pd.concat([arrow.iloc[a : a + 300] for a in range(0, n, 300)])
+    return arrow
+
+
+@pytest.mark.parametrize("kind", ["numpy", "arrow", "chunked"])
+@pytest.mark.parametrize("keep", ["last", False])
+@pytest.mark.parametrize(
+    "subset",
+    [["k"], ["s"], ["t"], ["m"], ["k", "f"], ["s", "o", "b"], ["f"], ["o"], None],
+    ids=str,
+)
+def test_drop_duplicates_last_head_narrows(
+    monkeypatch: pytest.MonkeyPatch, kind: str, keep: str | bool, subset: list[str] | None
+) -> None:
+    """keep="last" / False: a prefix plus the rows that can equal its rows, exactly."""
+    monkeypatch.setattr(rows, "NARROW_PREFIX_ROWS", 16)
+    found: list[bool] = []
+    narrow = rows.DropDuplicates._prefix_kept_last.__func__
+
+    def spy(cls, params, frame, n):
+        result = narrow(cls, params, frame, n)
+        found.append(result is not None)
+        return result
+
+    monkeypatch.setattr(rows.DropDuplicates, "_prefix_kept_last", classmethod(spy))
+    df = _many_values_frame(kind)
+    for ignore_index in (False, True):
+        params = rows.DropDuplicates.Params(subset=subset, keep=keep, ignore_index=ignore_index)
+        for n in (0, 1, 3, 5, 40, 3000):
+            assert _same_head(rows.DropDuplicates, params, df, n) is not None
+    narrows = subset not in (["f"], ["o"])
+    assert any(found) == narrows  # floats / objects alone are not narrowed on
+
+
+def test_drop_duplicates_last_head_gives_up_early(monkeypatch: pytest.MonkeyPatch) -> None:
+    """keep="last" where the first rows are never the last of their values: one round."""
+    monkeypatch.setattr(rows, "NARROW_PREFIX_ROWS", 16)
+    taken: list[int] = []
+    take = frames.take_rows
+
+    def spy(frame, positions):
+        taken.append(len(positions))
+        return take(frame, positions)
+
+    monkeypatch.setattr(frames, "take_rows", spy)
+    df = pd.DataFrame({"k": pd.array(np.arange(20_000) % 1000, dtype="int64[pyarrow]")})
+    params = rows.DropDuplicates.Params(subset=["k"], keep="last")
+    assert rows.DropDuplicates._prefix_kept_last(params, df, 5) is None
+    assert len(taken) <= 1
+    _same_head(rows.DropDuplicates, params, df, 5)  # the whole frame is checked instead

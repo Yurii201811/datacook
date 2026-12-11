@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pydantic import Field
 lazy import numpy as np
 lazy import pandas as pd
+lazy import pyarrow as pa
 
 from datacook.engine import categories, frames
 from datacook.engine.ops import base
@@ -221,6 +222,8 @@ class Sample(base.CallOp):
 
 PREFIX_ROWS = 65_536
 """Rows a head-only "drop duplicates" checks first (then 4x more each time)."""
+NARROW_PREFIX_ROWS = 4_096
+"""The same for `keep="last"` / False (then 8x more each time)."""
 
 
 class DropDuplicates(base.CallOp):
@@ -261,8 +264,11 @@ class DropDuplicates(base.CallOp):
         """The first `n` kept rows.
 
         `keep="first"`: whether a row is kept depends on the rows before it only, so a
-        growing prefix of the frame is checked until it has `n` kept rows. Otherwise the
-        whole frame is checked and only the first `n` kept rows are taken.
+        growing prefix of the frame is checked until it has `n` kept rows. `keep="last"` /
+        False: whether a row is kept depends on the rows equal to it, so a growing prefix
+        is checked together with the rows that can equal one of its rows
+        (`_prefix_kept_last`). Otherwise the whole frame is checked and only the first `n`
+        kept rows are taken.
         """
         frame = inputs[0]
         if frame.empty or n < 0:
@@ -276,11 +282,106 @@ class DropDuplicates(base.CallOp):
                     result = frames.take_few(frame, kept[:n])
                     break
                 length *= 4
+        else:
+            kept = cls._prefix_kept_last(params, frame, n)
+            if kept is not None:
+                result = frames.take_few(frame, kept[:n])
         if result is None:
             result = frames.mask_head(frame, cls._mask(params, frame), n)
         if result is not None and params.ignore_index:
             result.index = range(len(result))
         return result
+
+    @classmethod
+    def _prefix_kept_last(cls, params: Params, frame: Frame, n: int) -> np.ndarray | None:
+        """Positions of at least `n` kept rows of a prefix (`keep="last"` / False); else None.
+
+        Every row equal to a prefix row has, in each compared column, a value that occurs in
+        the prefix (or a missing value). Those rows (found with `isin`, a cheap pass over the
+        frame) plus the prefix are checked with `duplicated`, in frame order: for the prefix
+        rows that gives the same answer as checking the whole frame. Only columns whose
+        `isin` equality is plainly `duplicated`'s narrow the rows down (integers, booleans,
+        Arrow strings, timestamps, dates); floats and objects, whose equality has special
+        cases (0.0 / -0.0, NaN, 1 == 1.0 == True), are compared but not narrowed on. None:
+        no such column, or too many candidates to save time (then the whole frame is
+        checked).
+        """
+        columns = list(frame.columns) if params.subset is None else params.subset
+        valid = (
+            bool(columns)
+            and not frame.columns.has_duplicates
+            and set(columns) <= set(frame.columns)
+        )
+        narrowing = [c for c in columns if _exact_isin(frame[c].dtype)] if valid else []
+        if not narrowing:
+            return None  # pandas' own handling (and errors), or no column narrows
+        length = max(4 * n, NARROW_PREFIX_ROWS)
+        limit = len(frame) // 8  # more candidates: little to save, check the whole frame
+        while length < len(frame):
+            prefix = [(c, frame[c].iloc[:length].dropna().unique()) for c in narrowing]
+            tail = frame.iloc[max(length, len(frame) - NARROW_PREFIX_ROWS * 16) :]
+            if _maybe_equal(tail, prefix).mean() * (len(frame) - length) > limit:
+                return None  # estimated from the last rows first (cheap)
+            candidates = _maybe_equal(frame, prefix)
+            candidates[:length] = True
+            positions = np.flatnonzero(candidates)
+            if len(positions) > limit:
+                return None
+            subset = frames.take_rows(frame[columns], positions)
+            duplicated = subset.duplicated(keep=params.keep).to_numpy(dtype=bool)
+            kept = positions[(positions < length) & ~duplicated]
+            if len(kept) >= n:
+                return kept
+            # e.g. keep="last": the first rows are rarely the last of their values
+            needed = length * n // max(len(kept), 1) + 1
+            if not len(kept) or len(positions) * needed / length > limit:
+                return None
+            length = 2 * max(needed, length)
+        return None
+
+
+def _maybe_equal(frame: Frame, prefix: Sequence[tuple[str, Any]]) -> np.ndarray:
+    """Rows whose values (or missing values) all occur in the prefix's `(column, values)`."""
+    mask = np.ones(len(frame), dtype=bool)
+    for column, values in prefix:
+        col = frame[column]
+        mask &= (col.isin(values) | col.isna()).to_numpy(dtype=bool)
+    return mask
+
+
+def _exact_isin(dtype: Any) -> bool:
+    """Whether `Series.isin` matches the values `duplicated` treats as equal."""
+    if isinstance(dtype, pd.ArrowDtype):
+        t = dtype.pyarrow_dtype
+        return any(
+            check(t)
+            for check in (
+                pa.types.is_integer,
+                pa.types.is_boolean,
+                pa.types.is_string,
+                pa.types.is_large_string,
+                pa.types.is_timestamp,
+                pa.types.is_date,
+            )
+        )
+    if isinstance(dtype, pd.StringDtype):
+        return dtype.storage == "pyarrow"
+    if isinstance(dtype, np.dtype):
+        return dtype.kind in "iubM"
+    return isinstance(
+        dtype,
+        (
+            pd.Int64Dtype,
+            pd.Int32Dtype,
+            pd.Int16Dtype,
+            pd.Int8Dtype,
+            pd.UInt64Dtype,
+            pd.UInt32Dtype,
+            pd.UInt16Dtype,
+            pd.UInt8Dtype,
+            pd.BooleanDtype,
+        ),
+    )
 
 
 class Tail(Head):
