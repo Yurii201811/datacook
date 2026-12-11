@@ -4,8 +4,9 @@ import ast
 from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field
+lazy import numpy as np
 
-from datacook.engine import categories
+from datacook.engine import categories, frames
 from datacook.engine.ops import base
 from datacook.i18n import N_, _
 
@@ -28,6 +29,21 @@ class FilterRows(base.CallOp):
     class Params(base.Params):
         expr: str = Field(title=N_("Expression"), min_length=1, examples=["a > 0 and b == 'x'"])
 
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.query(expr)`; the rows of a large frame are selected in parallel."""
+        frame = inputs[0]
+        if frame.columns.has_duplicates or "@" in params.expr:  # query's own resolution
+            return super().apply(params, *inputs)
+        mask = frame.eval(params.expr, target=None)
+        result = frames.mask_rows(frame, mask)
+        if result is not None:
+            return result
+        try:  # what `query` does with other results (it aligns or raises)
+            return frame.loc[mask]
+        except ValueError:
+            return frame[mask]
+
 
 class SortRows(base.CallOp):
     id = "sort_rows"
@@ -47,6 +63,34 @@ class SortRows(base.CallOp):
             "quicksort", title=N_("Algorithm")
         )
         ignore_index: bool = Field(False, title=N_("Reset index"))
+
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.sort_values(...)`; a large frame's rows are taken in parallel.
+
+        The order comes from pandas itself (`sort_values` on the key columns only), so ties,
+        missing values and `kind` behave exactly as in the generated code.
+        """
+        frame = inputs[0]
+        by = params.by
+        if (
+            frame.columns.has_duplicates
+            or not set(by) <= set(frame.columns)
+            or len(set(by)) < len(by)
+            or set(by) & set(frame.index.names)  # pandas checks label / level ambiguity
+        ):
+            return super().apply(params, *inputs)
+        keys = frame[by].set_axis(range(len(frame)))
+        order = keys.sort_values(
+            by, ascending=params.ascending, kind=params.kind, na_position=params.na_position
+        ).index.to_numpy()
+        if (order == np.arange(len(order))).all():
+            result = frame.copy(deep=False)
+        else:
+            result = frames.take_rows(frame, order)
+        if params.ignore_index:
+            result.index = range(len(result))
+        return result
 
 
 class Head(base.CallOp):
@@ -196,7 +240,9 @@ class FilterIsIn(base.Op):
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         frame = inputs[0]
         mask = frame[params.column].isin(params.values)
-        return frame[~mask if params.invert else mask]
+        mask = ~mask if params.invert else mask
+        result = frames.mask_rows(frame, mask)
+        return frame[mask] if result is None else result
 
     @classmethod
     def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:

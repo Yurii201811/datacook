@@ -9,8 +9,12 @@ its backend (`Op.backend`); `ensure_backend()` is the conversion point when a se
 """
 
 from dataclasses import dataclass
+import functools
+import os
 from typing import TYPE_CHECKING, Any, Literal
+lazy import concurrent.futures
 
+lazy import numpy as np
 lazy import pandas as pd
 lazy import pyarrow as pa
 lazy import pyarrow.compute as pc
@@ -102,6 +106,61 @@ def compact(frame: Frame) -> Frame:
     result = pd.concat(cols, axis=1)
     result.columns = frame.columns
     return result
+
+
+PARALLEL_MIN_ROWS = 100_000
+"""Row selections on frames with at least this many rows run column by column in threads."""
+
+
+@functools.cache
+def _row_pool() -> concurrent.futures.ThreadPoolExecutor:
+    workers = min(8, os.cpu_count() or 1)
+    return concurrent.futures.ThreadPoolExecutor(workers, thread_name_prefix="datacook-rows")
+
+
+def _parallel(frame: Frame) -> bool:
+    return len(frame) >= PARALLEL_MIN_ROWS and frame.shape[1] > 1 and (os.cpu_count() or 1) > 1
+
+
+def _from_columns(frame: Frame, arrays: Sequence[Any], index: pd.Index) -> Frame:
+    result = pd.DataFrame(dict(enumerate(arrays)), index=index, copy=False)
+    result.columns = frame.columns
+    return result.__finalize__(frame)
+
+
+def take_rows(frame: Frame, indexer: Any) -> Frame:
+    """`frame.take(indexer)` (row positions), large frames one column per thread.
+
+    pandas takes column after column on one thread; Arrow's `take` releases the GIL, so
+    the columns of a large frame are taken in parallel (sort: the dominant cost).
+    """
+    if not _parallel(frame):
+        return frame.take(indexer)
+    positions = np.asarray(indexer, dtype=np.intp)
+    columns = [frame.iloc[:, i].array for i in range(frame.shape[1])]
+    arrays = list(_row_pool().map(lambda arr: arr.take(positions), columns))
+    return _from_columns(frame, arrays, frame.index.take(positions))
+
+
+def mask_rows(frame: Frame, mask: Any) -> Frame | None:
+    """`frame.loc[mask]` for a boolean Series on the frame's own index, else None.
+
+    Same rules as pandas (missing values in a nullable mask count as False); large frames
+    are filtered one column per thread. None: not such a mask (the caller falls back to
+    pandas, which aligns / raises).
+    """
+    if not (
+        isinstance(mask, pd.Series)
+        and pd.api.types.is_bool_dtype(mask.dtype)
+        and mask.index.equals(frame.index)
+    ):
+        return None
+    if not _parallel(frame):
+        return frame.loc[mask]
+    keep = pd.api.indexers.check_array_indexer(frame.index, mask.array)
+    columns = [frame.iloc[:, i].array for i in range(frame.shape[1])]
+    arrays = list(_row_pool().map(lambda arr: arr[keep], columns))
+    return _from_columns(frame, arrays, frame.index[keep])
 
 
 def nbytes(frame: Frame) -> int:
