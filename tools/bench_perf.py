@@ -347,7 +347,7 @@ def phase_app(args: argparse.Namespace) -> dict[str, float]:
     timer.setInterval(10)
     timer.timeout.connect(tick)
 
-    def wait(cond: Any, timeout: float = 60.0) -> None:
+    def wait(cond: Any, timeout: float = 600.0) -> None:
         end = time.perf_counter() + timeout
         while not cond():
             if time.perf_counter() > end:
