@@ -16,9 +16,10 @@ Phases (each runs in its own process, allocators set up as in the app: `allocato
   chain       source (parquet) + 10 typical steps, every node materialised once (timed per
               step), then: edit an early step's params and re-materialise the leaves (which
               nodes recompute?), edit the last step (only it should recompute)
-  app         the real MainWindow (offscreen) with the chain built through `app.commands`:
+  app         the real MainWindow (offscreen) with the chain added to its session:
               select a node -> data view shows rows; schema dock column statistics; GUI
-              stalls (longest gap of a 10 ms timer while it happens)
+              stalls (longest gap of a 10 ms timer while it happens); scrolling (paint);
+              adding a sort step through the params form (preview, then Apply)
 
 Memory: "held" = VmRSS after gc + `allocator.release()` minus the process baseline before
 the phase; "peak" = VmHWM (high-water mark) of the process during the phase, minus baseline.
@@ -346,7 +347,7 @@ def phase_app(args: argparse.Namespace) -> dict[str, float]:
     timer.setInterval(10)
     timer.timeout.connect(tick)
 
-    def wait(cond: Any, timeout: float = 600.0) -> None:
+    def wait(cond: Any, timeout: float = 60.0) -> None:
         end = time.perf_counter() + timeout
         while not cond():
             if time.perf_counter() > end:
@@ -426,7 +427,26 @@ def phase_app(args: argparse.Namespace) -> dict[str, float]:
         table.viewport().repaint()
         meter.results[f"{label}.paint_s"] = round(time.perf_counter() - t0, 4)
         qapp.processEvents()
+    # add a step through the params form: preview (full op on the parent, head shown),
+    # then Apply (the new node's full result shown)
+    preview = app.preview
+    parent = nodes["dt_parts"].id
+    app.state.current = parent
+    wait(lambda: slot.node_id == parent and rows_shown())
+    record = app.session.registry["sort_rows"].Params(by=["score"], ascending=False)
+    measured(
+        "preview_sort",
+        lambda: preview.start_add("sort_rows", [parent], record),
+        lambda: preview.slot.state == SlotState.READY,
+    )
+    committed: list[str] = []
+    measured(
+        "commit_sort",
+        lambda: committed.append(preview.commit() or ""),
+        lambda: preview.spec is None and slot.node_id == committed[0] and rows_shown(),
+    )
     meter.results["cache_mb"] = round(app.session.memory().used / 2**20, 1)
+    window.project.ask_save_changes = lambda: "discard"  # no modal "Save?" offscreen
     window.close()
     return meter.results
 
@@ -440,41 +460,54 @@ def run_phase(args: argparse.Namespace) -> None:
     print("RESULT " + json.dumps(result))
 
 
+def _run_once(python: str, script: str, phase: str, args: argparse.Namespace) -> dict | None:
+    cmd = [python, script, "run", phase, "--rows", str(args.rows), "--dir", str(args.dir)]
+    out = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    line = next((ln for ln in out.stdout.splitlines() if ln.startswith("RESULT ")), None)
+    if line is None:
+        print(f"{phase} failed ({script}):\n{out.stdout}\n{out.stderr}", file=sys.stderr)
+        return None
+    return json.loads(line[7:])
+
+
 def suite(args: argparse.Namespace) -> None:
+    """Each phase `--repeat` times in fresh processes; with `--base`, A/B interleaved.
+
+    `--base WORKTREE` runs the same phase in another checkout (its `.venv` and its copy of
+    this script) right before each run here, so both see the same machine load.
+    """
     phases = args.phases.split(",") if args.phases else list(PHASES)
-    table: dict[str, dict[str, list[Any]]] = {}
+    variants = {"": (sys.executable, __file__)}
+    if args.base:
+        base = pathlib.Path(args.base)
+        variants = {
+            "before": (str(base / ".venv/bin/python"), str(base / "tools/bench_perf.py")),
+            "after": (sys.executable, __file__),
+        }
+    table: dict[str, dict[str, dict[str, list[Any]]]] = {}
     for phase in phases:
         for _ in range(args.repeat):
-            cmd = [
-                sys.executable,
-                __file__,
-                "run",
-                phase,
-                "--rows",
-                str(args.rows),
-                "--dir",
-                str(args.dir),
-            ]
-            out = subprocess.run(cmd, capture_output=True, text=True, check=False)
-            line = next((ln for ln in out.stdout.splitlines() if ln.startswith("RESULT ")), None)
-            if line is None:
-                print(f"{phase} failed:\n{out.stdout}\n{out.stderr}", file=sys.stderr)
-                break
-            for key, value in json.loads(line[7:]).items():
-                table.setdefault(phase, {}).setdefault(key, []).append(value)
+            for variant, (python, script) in variants.items():
+                result = _run_once(python, script, phase, args)
+                for key, value in (result or {}).items():
+                    runs = table.setdefault(phase, {}).setdefault(key, {})
+                    runs.setdefault(variant, []).append(value)
     print(f"rows={args.rows} repeat={args.repeat} (median; all runs in brackets)")
     for phase, values in table.items():
         print(f"[{phase}]")
-        for key, runs in values.items():
-            if all(isinstance(v, int | float) for v in runs):
-                med = statistics.median(runs)
-                print(f"  {key:34s} {med:10.3f}   {runs}")
-            else:
-                print(f"  {key:34s} {runs[0]}")
+        for key, by_variant in values.items():
+            cells = []
+            for variant, runs in by_variant.items():
+                label = f"{variant}: " if variant else ""
+                if all(isinstance(v, int | float) for v in runs):
+                    rounded = [round(v, 3) for v in runs]
+                    cells.append(f"{label}{statistics.median(runs):9.3f} {rounded}")
+                else:
+                    cells.append(f"{label}{runs[0]}")
+            print(f"  {key:34s} " + "   ".join(cells))
     if args.json:
-        pathlib.Path(args.json).write_text(
-            json.dumps({"rows": args.rows, "phases": table}, indent=1)
-        )
+        data = {"rows": args.rows, "phases": table}
+        pathlib.Path(args.json).write_text(json.dumps(data, indent=1))
 
 
 def main() -> None:
@@ -490,6 +523,7 @@ def main() -> None:
             p.add_argument("--repeat", type=int, default=3)
             p.add_argument("--phases", default="")
             p.add_argument("--json", default="")
+            p.add_argument("--base", default="", help="other worktree: A/B interleaved")
     args = parser.parse_args()
     if args.cmd == "gen":
         gen(args.dir, args.rows)
