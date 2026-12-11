@@ -16,6 +16,10 @@ Phases (each runs in its own process, allocators set up as in the app: `allocato
   chain       source (parquet) + 10 typical steps, every node materialised once (timed per
               step), then: edit an early step's params and re-materialise the leaves (which
               nodes recompute?), edit the last step (only it should recompute)
+  preview     the params-form preview (`Session.evaluate(..., head=200)`) of every chain
+              step and of more row ops, parents already materialised: time per op
+  rowops      full results of row-selecting ops on the source (drop duplicates, drop
+              missing, rows with missing values, sample, filter by values / text)
   app         the real MainWindow (offscreen) with the chain added to its session:
               select a node -> data view shows rows; schema dock column statistics; GUI
               stalls (longest gap of a 10 ms timer while it happens); scrolling (paint);
@@ -48,6 +52,8 @@ PHASES = (
     "read_csv_pa",
     "read_parquet",
     "chain",
+    "preview",
+    "rowops",
     "app",
 )
 
@@ -308,6 +314,70 @@ def phase_chain(args: argparse.Namespace) -> dict[str, float]:
     session.materialize(pivot.id)
     meter.stage("edit_last", time.perf_counter() - t0)
     meter.results["edit_last.recomputed"] = "+".join(label_of[i] for i in computed)  # ty: ignore[invalid-assignment]
+    return meter.results
+
+
+def _extra_records(session: Any) -> dict[str, Any]:
+    """Row ops on the source that the chain does not have."""
+    ops = session.registry
+
+    def rec(op_id: str, **params: Any) -> Any:
+        return ops[op_id].record(**params)
+
+    return {
+        "sort_multi": rec("sort_rows", by=["city", "ts"]),
+        "sort_score": rec("sort_rows", by=["score"]),
+        "drop_duplicates": rec("drop_duplicates", subset=["customer"]),
+        "dropna": rec("drop_missing"),
+        "filter_missing": rec("filter_missing"),
+        "sample": rec("sample", frac=0.5),
+        "filter_isin": rec("filter_isin", column="city", values=["city_01", "city_07"]),
+        "filter_text": rec("filter_text", column="customer", mode="endswith", pat="7"),
+    }
+
+
+def _timed(meter: Any, key: str, fn: Any, repeat: int = 1) -> None:
+    times = []
+    for _ in range(repeat):
+        t0 = time.perf_counter()
+        fn()
+        times.append(time.perf_counter() - t0)
+    meter.results[key] = round(statistics.median(times), 4)
+
+
+def phase_preview(args: argparse.Namespace) -> dict[str, float]:
+    from datacook.engine import Session
+
+    _, parquet = data_paths(args.dir, args.rows)
+    meter = Meter()
+    session = Session(memory_budget=2**40)
+    nodes = build_chain(session, parquet)
+    for node in nodes.values():
+        session.materialize(node.id)
+    read = nodes["read"]
+    cases = {label: (n.record, n.parents) for label, n in nodes.items() if label != "read"}
+    cases.update({k: (r, (read.id,)) for k, r in _extra_records(session).items()})
+    for label, (record, parents) in cases.items():
+        _timed(
+            meter,
+            f"preview.{label}.s",
+            lambda r=record, p=parents: session.evaluate(r, p, head=200),
+        )
+    return meter.results
+
+
+def phase_rowops(args: argparse.Namespace) -> dict[str, float]:
+    from datacook.engine import Session
+
+    _, parquet = data_paths(args.dir, args.rows)
+    meter = Meter()
+    session = Session(memory_budget=2**40)
+    read = session.add(session.registry["read_parquet"].record(path=str(parquet)))
+    session.materialize(read.id)
+    for label, record in _extra_records(session).items():
+        if label.startswith("sort"):
+            continue
+        _timed(meter, f"full.{label}.s", lambda r=record: session.evaluate(r, [read]))
     return meter.results
 
 
