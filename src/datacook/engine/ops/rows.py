@@ -115,6 +115,7 @@ class Sample(base.CallOp):
     category = categories.ROWS
     icon = "mdi.dice-multiple-outline"
     method = "sample"
+    always = ("random_state",)  # pandas' default is None (a new random draw every time)
 
     class Params(base.Params):
         n: int | None = Field(None, title=N_("Rows"), ge=0)
