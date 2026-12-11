@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 class TextOp(series.SeriesOp):
     category = categories.TEXT
     accessor = "str"
+    rowwise = "text"
 
 
 class ChangeCase(TextOp):
@@ -205,6 +206,12 @@ class FilterText(base.Op):
         mask = ~mask if params.invert else mask
         result = frames.mask_rows(frame, mask)
         return frame[mask] if result is None else result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        frame = inputs[0]
+        mask = cls._mask(params, frame[params.column])
+        return frames.mask_head(frame, ~mask if params.invert else mask, n)
 
     @classmethod
     def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:

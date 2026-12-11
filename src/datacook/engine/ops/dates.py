@@ -130,6 +130,10 @@ class DatetimeParts(base.Op):
         return frame.assign(**values)
 
     @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        return series.rowwise_head(cls, params, n, inputs[0], [params.column], "datetime")
+
+    @classmethod
     def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:
         var = inputs[0]
         dt = f"{series.column_code(var, params.column)}.dt"
@@ -184,6 +188,7 @@ class Strftime(series.SeriesOp):
     category = categories.DATETIME
     icon = "mdi.calendar-text"
     accessor = "dt"
+    rowwise = "datetime"
     method = "strftime"
     positional = ("date_format",)
 
@@ -226,6 +231,7 @@ class TzConvert(series.SeriesOp):
     category = categories.DATETIME
     icon = "mdi.earth"
     accessor = "dt"
+    rowwise = "datetime"
     method = "tz_convert"
     positional = ("tz",)
 

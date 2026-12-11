@@ -36,7 +36,11 @@ Event and threading contract (the app's views build on this):
 - **Previews.** `evaluate(record, parents)` computes a candidate op (e.g. a params form
   with unsaved edits) on committed parents without touching the tree or caching the result;
   `request_evaluate` does the same on the executor; its `Request.is_stale()` is true once a
-  parent was edited or removed after the request was made.
+  parent was edited or removed after the request was made. With `head=n` only the first `n`
+  rows are returned, and ops that can compute them without the rest (`Op.apply_head`:
+  sort = top-k, filters = only the first matches taken, element-wise text / date ops on the
+  first rows) do so: such a result is a head only and must never stand in for a node's
+  full frame.
 """
 
 from dataclasses import dataclass
@@ -659,6 +663,17 @@ class Session:
         except Exception as e:
             raise OpError(f"{op.id}: {type(e).__name__}: {e}") from e
 
+    def _apply_head(self, record: OpRecord, inputs: Sequence[Frame], n: int) -> Frame | None:
+        """The op's first `n` rows via `Op.apply_head`; None: compute the full op."""
+        op = self.registry[record.op_id]
+        args = [frames.ensure_backend(f, op.backend) for f in inputs]
+        try:
+            return op.apply_head(record.params, n, *args)
+        except OpError:
+            raise
+        except Exception as e:
+            raise OpError(f"{op.id}: {type(e).__name__}: {e}") from e
+
     def request(self, node_id: str) -> Request:
         """Materialise on the executor; returns a cancellable handle."""
         with self._lock:
@@ -688,6 +703,8 @@ class Session:
         inputs = [self._materialize(p, token) for p in ids]
         if token is not None:
             token.check()
+        if head is not None and (part := self._apply_head(record, inputs, head)) is not None:
+            return part  # a head only: never kept or reused as a node's full frame
         result = self._apply(record, inputs)
         if head is None:
             return result

@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 type Frame = pd.DataFrame
 type Backend = Literal["pandas"]
+type ColumnKind = Literal["text", "datetime"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +143,58 @@ def take_rows(frame: Frame, indexer: Any) -> Frame:
     return _from_columns(frame, arrays, frame.index.take(positions))
 
 
+def take_few(frame: Frame, positions: Any) -> Frame:
+    """`frame.take(positions)` (non-negative) for a few rows, e.g. a preview head.
+
+    Arrow's `take` on a chunked column concatenates all its chunks first (about 45 ms per
+    column at 10M rows, however few rows are taken); here a column takes from the chunks
+    that hold the rows only.
+    """
+    positions = np.asarray(positions, dtype=np.intp)
+    if not any(_chunked(frame.iloc[:, i].array) for i in range(frame.shape[1])):
+        return frame.take(positions)
+    index = frame.index.take(positions)
+    columns = []
+    for i in range(frame.shape[1]):
+        col = frame.iloc[:, i]
+        taken = _take_few(col.array, positions)
+        columns.append(pd.Series(taken, index=index, dtype=col.dtype, name=i, copy=False))
+    result = pd.concat(columns, axis=1)
+    result.columns = frame.columns
+    return result.__finalize__(frame)
+
+
+def _chunked(arr: Any) -> bool:
+    pa_array = getattr(arr, "_pa_array", None)
+    return pa_array is not None and pa_array.num_chunks > 1
+
+
+def _take_few(arr: Any, positions: np.ndarray) -> Any:
+    if not _chunked(arr) or not len(positions):
+        return arr.take(positions)
+    bounds = np.cumsum([0, *(len(c) for c in arr._pa_array.chunks)])
+    chunk_of = np.searchsorted(bounds, positions, "right") - 1
+    order = np.argsort(chunk_of, kind="stable")
+    grouped, groups = positions[order], chunk_of[order]
+    pieces = []
+    for chunk in np.unique(groups):
+        start, stop = bounds[chunk], bounds[chunk + 1]
+        pieces.append(arr[start:stop].take(grouped[groups == chunk] - start))
+    combined = type(arr)._concat_same_type(pieces)
+    return combined.take(np.argsort(order))  # back to the order of `positions`
+
+
+def _row_mask(frame: Frame, mask: Any) -> np.ndarray | None:
+    """`mask` as a NumPy bool array if it is a boolean Series on the frame's own index."""
+    if not (
+        isinstance(mask, pd.Series)
+        and pd.api.types.is_bool_dtype(mask.dtype)
+        and mask.index.equals(frame.index)
+    ):
+        return None
+    return pd.api.indexers.check_array_indexer(frame.index, mask.array)
+
+
 def mask_rows(frame: Frame, mask: Any) -> Frame | None:
     """`frame.loc[mask]` for a boolean Series on the frame's own index, else None.
 
@@ -149,18 +202,88 @@ def mask_rows(frame: Frame, mask: Any) -> Frame | None:
     are filtered one column per thread. None: not such a mask (the caller falls back to
     pandas, which aligns / raises).
     """
-    if not (
-        isinstance(mask, pd.Series)
-        and pd.api.types.is_bool_dtype(mask.dtype)
-        and mask.index.equals(frame.index)
-    ):
+    keep = _row_mask(frame, mask)
+    if keep is None:
         return None
     if not _parallel(frame):
         return frame.loc[mask]
-    keep = pd.api.indexers.check_array_indexer(frame.index, mask.array)
     columns = [frame.iloc[:, i].array for i in range(frame.shape[1])]
     arrays = list(_row_pool().map(lambda arr: arr[keep], columns))
     return _from_columns(frame, arrays, frame.index[keep])
+
+
+def mask_head(frame: Frame, mask: Any, n: int) -> Frame | None:
+    """The first `n` rows of `mask_rows(frame, mask)`, taking only those rows; else None."""
+    keep = _row_mask(frame, mask)
+    if keep is None:
+        return None
+    return take_few(frame, np.flatnonzero(keep)[: max(n, 0)])
+
+
+def column_kind(column: pd.Series) -> ColumnKind | None:
+    """The kind of an Arrow-backed string / timestamp column with nulls as missing values.
+
+    Element-wise ops on these give results whose dtype does not depend on the data (a
+    NumPy `datetime64` column's `.dt.year` is float with NaT, int without). None: other.
+    """
+    dtype = column.dtype
+    if isinstance(dtype, pd.StringDtype):
+        return "text" if dtype.storage == "pyarrow" and dtype.na_value is pd.NA else None
+    if not isinstance(dtype, pd.ArrowDtype):
+        return None
+    pa_type = dtype.pyarrow_dtype
+    if pa.types.is_string(pa_type) or pa.types.is_large_string(pa_type):
+        return "text"
+    return "datetime" if pa.types.is_timestamp(pa_type) else None
+
+
+def _arrow_values(column: pd.Series) -> Any:
+    """The column as an Arrow array with pandas' missing values as nulls; None if unsure."""
+    compute: Any = pc  # Arrow's kernels are generated at import: no type stubs
+    arr = column.array
+    pa_array = getattr(arr, "_pa_array", None)  # ArrowExtensionArray, ArrowStringArray
+    if pa_array is not None:
+        if pa.types.is_floating(pa_array.type) and compute.any(compute.is_nan(pa_array)).as_py():
+            return None  # NaN (a value here) vs null: leave the ordering to pandas
+        return pa_array
+    if isinstance(arr, pd.arrays.NumpyExtensionArray) and column.dtype.kind in "iufbmM":
+        return pa.array(arr.to_numpy(), from_pandas=True)  # NaN / NaT -> null, as pandas
+    return None
+
+
+def top_k_candidates(
+    column: pd.Series, n: int, *, ascending: bool, na_position: Literal["first", "last"]
+) -> np.ndarray | None:
+    """Positions of the rows that can be among the first `n` when sorting by `column`.
+
+    The rows whose value is not past the `n`-th one in sort order (ties at the boundary
+    included), plus the missing values if they sort first. Exact for a stable sort of a
+    frame whose first key is `column`: every row of the first `n` is in the set. O(rows)
+    (Arrow's `select_k`). None: no saving (most rows are candidates) or a column type this
+    does not handle.
+    """
+    compute: Any = pc  # Arrow's kernels are generated at import: no type stubs
+    values = _arrow_values(column)
+    if values is None or n <= 0:
+        return None
+    try:
+        nulls = values.null_count
+        valid = len(values) - nulls
+        if na_position == "first" and nulls >= n:
+            mask = compute.is_null(values)
+        else:
+            k = n - nulls if na_position == "first" else n
+            if k > valid:
+                return None
+            order = "ascending" if ascending else "descending"
+            picked = values.take(compute.select_k_unstable(values, k=k, sort_keys=[("", order)]))
+            bound = compute.max(picked) if ascending else compute.min(picked)
+            mask = (compute.less_equal if ascending else compute.greater_equal)(values, bound)
+            mask = compute.fill_null(mask, na_position == "first")
+    except pa.ArrowException:
+        return None
+    positions = np.flatnonzero(mask.to_numpy(zero_copy_only=False))
+    return positions if len(positions) <= len(values) // 2 else None
 
 
 def nbytes(frame: Frame) -> int:

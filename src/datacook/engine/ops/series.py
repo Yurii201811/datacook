@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import Field
 
+from datacook.engine import frames
 from datacook.engine.ops import base
 from datacook.i18n import N_
 
@@ -251,6 +252,26 @@ SELECTION = ("columns", "column", "suffix")
 """Params of a `ColumnOp` that select the columns and name the results."""
 
 
+def rowwise_head(
+    op: type[base.Op],
+    params: Any,
+    n: int,
+    frame: Frame,
+    columns: Sequence[str],
+    kind: frames.ColumnKind,
+) -> Frame | None:
+    """`op.apply` on the first `n` rows if all `columns` are of `kind`, else None.
+
+    For element-wise ops (see `ColumnOp.rowwise`): their head is the op on the head. Not
+    for `n < 1`: an op on no rows may skip a check (e.g. of a locale) that the full op makes.
+    """
+    if n < 1 or frame.columns.has_duplicates:
+        return None
+    if not all(c in frame.columns and frames.column_kind(frame[c]) == kind for c in columns):
+        return None
+    return op.apply(params, frames.window(frame, 0, n))
+
+
 class ColumnOp(base.Op):
     """The base of all per-column ops: one series per selected column, put back by `assign()`.
 
@@ -262,6 +283,18 @@ class ColumnOp(base.Op):
     """
 
     Params: ClassVar[type[base.Params]] = ColumnParams
+    rowwise: ClassVar[frames.ColumnKind | None] = None
+    """Set if the op is element-wise on columns of this kind (`frames.column_kind`): each
+    row's result depends on that row alone, the result dtype does not depend on the data
+    and no value can make it fail. Then a preview computes the first rows only
+    (`apply_head`)."""
+
+    @classmethod
+    def apply_head(cls, params: Any, n: int, *inputs: Frame) -> Frame | None:
+        columns = cls.selected(params)
+        if cls.rowwise is None or columns is None:
+            return None
+        return rowwise_head(cls, params, n, inputs[0], columns, cls.rowwise)
 
     @classmethod
     def series(cls, params: Any, frame: Frame, column: str) -> pd.Series:

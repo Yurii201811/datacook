@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field
 lazy import numpy as np
+lazy import pandas as pd
 
 from datacook.engine import categories, frames
 from datacook.engine.ops import base
@@ -30,12 +31,19 @@ class FilterRows(base.CallOp):
         expr: str = Field(title=N_("Expression"), min_length=1, examples=["a > 0 and b == 'x'"])
 
     @classmethod
+    def _mask(cls, params: Params, frame: Frame) -> Any:
+        """The `eval` result `query` selects with; None: leave it to `query` itself."""
+        if frame.columns.has_duplicates or "@" in params.expr:  # query's own resolution
+            return None
+        return frame.eval(params.expr, target=None)
+
+    @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         """`df.query(expr)`; the rows of a large frame are selected in parallel."""
         frame = inputs[0]
-        if frame.columns.has_duplicates or "@" in params.expr:  # query's own resolution
+        mask = cls._mask(params, frame)
+        if mask is None:
             return super().apply(params, *inputs)
-        mask = frame.eval(params.expr, target=None)
         result = frames.mask_rows(frame, mask)
         if result is not None:
             return result
@@ -43,6 +51,13 @@ class FilterRows(base.CallOp):
             return frame.loc[mask]
         except ValueError:
             return frame[mask]
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        """The whole mask (errors as in `apply`), but only the first `n` matches are taken."""
+        frame = inputs[0]
+        mask = cls._mask(params, frame)
+        return None if mask is None else frames.mask_head(frame, mask, n)
 
 
 class SortRows(base.CallOp):
@@ -65,13 +80,8 @@ class SortRows(base.CallOp):
         ignore_index: bool = Field(False, title=N_("Reset index"))
 
     @classmethod
-    def apply(cls, params: Params, *inputs: Frame) -> Frame:
-        """`df.sort_values(...)`; a large frame's rows are taken in parallel.
-
-        The order comes from pandas itself (`sort_values` on the key columns only), so ties,
-        missing values and `kind` behave exactly as in the generated code.
-        """
-        frame = inputs[0]
+    def _keys(cls, params: Params, frame: Frame) -> Frame | None:
+        """The key columns on a 0..n-1 index; None: leave the sort to pandas itself."""
         by = params.by
         if (
             frame.columns.has_duplicates
@@ -79,11 +89,31 @@ class SortRows(base.CallOp):
             or len(set(by)) < len(by)
             or set(by) & set(frame.index.names)  # pandas checks label / level ambiguity
         ):
-            return super().apply(params, *inputs)
-        keys = frame[by].set_axis(range(len(frame)))
-        order = keys.sort_values(
-            by, ascending=params.ascending, kind=params.kind, na_position=params.na_position
+            return None
+        return frame[by].set_axis(range(len(frame)))
+
+    @classmethod
+    def _order(cls, params: Params, keys: Frame) -> np.ndarray:
+        """Row positions in sorted order (labels of `keys` are positions)."""
+        return keys.sort_values(
+            params.by,
+            ascending=params.ascending,
+            kind=params.kind,
+            na_position=params.na_position,
         ).index.to_numpy()
+
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.sort_values(...)`; a large frame's rows are taken in parallel.
+
+        The order comes from pandas itself (`sort_values` on the key columns only), so ties,
+        missing values and `kind` behave exactly as in the generated code.
+        """
+        frame = inputs[0]
+        keys = cls._keys(params, frame)
+        if keys is None:
+            return super().apply(params, *inputs)
+        order = cls._order(params, keys)
         if (order == np.arange(len(order))).all():
             result = frame.copy(deep=False)
         else:
@@ -91,6 +121,48 @@ class SortRows(base.CallOp):
         if params.ignore_index:
             result.index = range(len(result))
         return result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        """The first `n` rows of the sort, taking only those rows.
+
+        If the sort is stable (several keys, `kind="stable"` / `"mergesort"`, or an Arrow
+        key: pandas sorts those with Arrow's stable sort), only the rows that can be among
+        the first `n` are sorted: those whose first key is not past the `n`-th value of it
+        (top-k, O(rows)). The order of a stable sort is a total order on (keys, position),
+        so sorting that subset gives the same first rows as sorting everything. Otherwise
+        (an unstable sort orders ties by the whole array) the full order is computed and
+        only its head is taken.
+        """
+        frame = inputs[0]
+        keys = cls._keys(params, frame)
+        if keys is None or n < 0:
+            return None
+        ascending = params.ascending
+        if isinstance(ascending, list) and len(ascending) != len(params.by):
+            return None  # pandas raises: leave it to `apply`
+        first = ascending if isinstance(ascending, bool) else ascending[0]
+        candidates = None
+        if _stable_sort(keys, params):
+            candidates = frames.top_k_candidates(
+                keys[params.by[0]], n, ascending=first, na_position=params.na_position
+            )
+        if candidates is None:
+            order = cls._order(params, keys)[:n]
+        else:
+            order = cls._order(params, keys.take(candidates))[:n]
+        result = frames.take_few(frame, order)
+        if params.ignore_index:
+            result.index = range(len(result))
+        return result
+
+
+def _stable_sort(keys: Frame, params: SortRows.Params) -> bool:
+    """True if pandas' `sort_values` on `keys` orders ties by position (stable)."""
+    if len(params.by) > 1 or params.kind in ("stable", "mergesort"):
+        return True  # several keys: `lexsort_indexer` (stable)
+    # one key: an Arrow array sorts with `pc.array_sort_indices` (stable), whatever `kind`
+    return isinstance(keys[params.by[0]].array, pd.arrays.ArrowExtensionArray)
 
 
 class Head(base.CallOp):
@@ -123,6 +195,33 @@ class Sample(base.CallOp):
         replace: bool = Field(False, title=N_("With replacement"))
         random_state: int = Field(0, title=N_("Seed"))
 
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.sample(...)`; a large frame's rows are taken in parallel.
+
+        The positions come from `sample` itself on a frame without columns of the same
+        length (pandas draws them from the length, size, `replace` and seed only), so the
+        rows are the same as in the generated code.
+        """
+        return frames.take_rows(inputs[0], cls._positions(params, inputs[0]))
+
+    @classmethod
+    def _positions(cls, params: Params, frame: Frame) -> np.ndarray:
+        args, kwargs = cls.call_args(params)
+        drawn = pd.DataFrame(index=pd.RangeIndex(len(frame))).sample(*args, **kwargs)
+        return drawn.index.to_numpy()
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        """All positions are drawn (errors as in `apply`), the first `n` rows are taken."""
+        if n < 0:
+            return None
+        return frames.take_few(inputs[0], cls._positions(params, inputs[0])[:n])
+
+
+PREFIX_ROWS = 65_536
+"""Rows a head-only "drop duplicates" checks first (then 4x more each time)."""
+
 
 class DropDuplicates(base.CallOp):
     id = "drop_duplicates"
@@ -138,6 +237,50 @@ class DropDuplicates(base.CallOp):
         )
         keep: Literal["first", "last", False] = Field("first", title=N_("Keep"))
         ignore_index: bool = Field(False, title=N_("Reset index"))
+
+    @classmethod
+    def _mask(cls, params: Params, frame: Frame) -> pd.Series:
+        """What `drop_duplicates` keeps: `~duplicated(subset, keep)` (pandas does the same)."""
+        return ~frame.duplicated(subset=params.subset, keep=params.keep)
+
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.drop_duplicates(...)`; a large frame's rows are selected in parallel."""
+        frame = inputs[0]
+        if frame.empty:  # pandas returns it unchanged (no `ignore_index` either)
+            return super().apply(params, *inputs)
+        result = frames.mask_rows(frame, cls._mask(params, frame))
+        if result is None:
+            return super().apply(params, *inputs)
+        if params.ignore_index:
+            result.index = range(len(result))
+        return result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        """The first `n` kept rows.
+
+        `keep="first"`: whether a row is kept depends on the rows before it only, so a
+        growing prefix of the frame is checked until it has `n` kept rows. Otherwise the
+        whole frame is checked and only the first `n` kept rows are taken.
+        """
+        frame = inputs[0]
+        if frame.empty or n < 0:
+            return None
+        result = None
+        if params.keep == "first":
+            length = max(4 * n, PREFIX_ROWS)
+            while length < len(frame):
+                kept = np.flatnonzero(cls._mask(params, frame.iloc[:length]).to_numpy())
+                if len(kept) >= n:
+                    result = frames.take_few(frame, kept[:n])
+                    break
+                length *= 4
+        if result is None:
+            result = frames.mask_head(frame, cls._mask(params, frame), n)
+        if result is not None and params.ignore_index:
+            result.index = range(len(result))
+        return result
 
 
 class Tail(Head):
@@ -238,12 +381,21 @@ class FilterIsIn(base.Op):
         invert: bool = Field(False, title=N_("Keep the other rows"))
 
     @classmethod
+    def _mask(cls, params: Params, frame: Frame) -> pd.Series:
+        mask = frame[params.column].isin(params.values)
+        return ~mask if params.invert else mask
+
+    @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         frame = inputs[0]
-        mask = frame[params.column].isin(params.values)
-        mask = ~mask if params.invert else mask
+        mask = cls._mask(params, frame)
         result = frames.mask_rows(frame, mask)
         return frame[mask] if result is None else result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        frame = inputs[0]
+        return frames.mask_head(frame, cls._mask(params, frame), n)
 
     @classmethod
     def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:

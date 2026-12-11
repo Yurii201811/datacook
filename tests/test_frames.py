@@ -12,7 +12,7 @@ import pyarrow as pa
 import pytest
 
 from datacook.engine import frames
-from datacook.engine.ops import rows, strings
+from datacook.engine.ops import missing, rows, strings
 
 
 @pytest.fixture(autouse=True)
@@ -171,3 +171,123 @@ def test_large_frames_use_the_thread_pool(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(frames, "PARALLEL_MIN_ROWS", len(df) + 1)
     rows.SortRows.apply(rows.SortRows.Params(by=["f"]), df)
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("kind", FRAMES)
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"subset": ["s"]},
+        {"subset": ["s", "i"], "keep": "last"},
+        {"subset": ["s"], "keep": False, "ignore_index": True},
+    ],
+)
+def test_drop_duplicates_matches_pandas(kind: str, params: dict) -> None:
+    df = FRAMES[kind]()
+    record = rows.DropDuplicates.record(**params)
+    expected = df.drop_duplicates(**record.params.model_dump())
+    _same(rows.DropDuplicates.apply(record.params, df), expected)
+
+
+def test_drop_duplicates_empty_frames_like_pandas() -> None:
+    params = rows.DropDuplicates.Params(ignore_index=True)
+    for df in (pd.DataFrame(index=[3, 4]), pd.DataFrame({"a": pd.Series([], dtype="int64")})):
+        _same(rows.DropDuplicates.apply(params, df), df.drop_duplicates(ignore_index=True))
+
+
+@pytest.mark.parametrize("kind", FRAMES)
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"how": "all"},
+        {"subset": ["f"]},
+        {"subset": ["f", "s"], "how": "all", "ignore_index": True},
+        {"subset": []},
+    ],
+)
+def test_drop_missing_matches_pandas(kind: str, params: dict) -> None:
+    df = FRAMES[kind]()
+    record = missing.DropMissing.record(**params)
+    _same(missing.DropMissing.apply(record.params, df), df.dropna(**record.params.model_dump()))
+    filter_params = missing.FilterMissing.Params(
+        how=record.params.how, columns=params.get("subset")
+    )
+    part = df if filter_params.columns is None else df[filter_params.columns]
+    expected = df[getattr(part.isna(), filter_params.how)(axis=1)]
+    _same(missing.FilterMissing.apply(filter_params, df), expected)
+
+
+def test_drop_missing_unknown_column_raises_like_pandas() -> None:
+    df = _arrow_frame()
+    with pytest.raises(KeyError):
+        missing.DropMissing.apply(missing.DropMissing.Params(subset=["nope"]), df)
+
+
+@pytest.mark.parametrize("kind", FRAMES)
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"n": 7},
+        {"n": 7, "random_state": 3},
+        {"frac": 0.5},
+        {"n": 60, "replace": True},
+        {"frac": 1.5, "replace": True, "random_state": 9},
+        {},
+    ],
+)
+def test_sample_matches_pandas(kind: str, params: dict) -> None:
+    df = FRAMES[kind]()
+    record = rows.Sample.record(**params)
+    expected = df.sample(**record.params.model_dump())
+    _same(rows.Sample.apply(record.params, df), expected)
+
+
+def test_sample_errors_like_pandas() -> None:
+    df = _arrow_frame()
+    for params in ({"n": 100}, {"n": 2, "frac": 0.1}):
+        with pytest.raises(ValueError):  # noqa: PT011
+            df.sample(**params)
+        with pytest.raises(ValueError):  # noqa: PT011
+            rows.Sample.apply(rows.Sample.Params(**params), df)
+
+
+def test_more_row_ops_use_the_thread_pool(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    pool = frames._row_pool()
+
+    class Counting:
+        def map(self, fn, items):
+            calls.append("map")
+            return pool.map(fn, items)
+
+    monkeypatch.setattr(frames, "_row_pool", Counting)
+    df = _arrow_frame()
+    rows.DropDuplicates.apply(rows.DropDuplicates.Params(subset=["s"]), df)
+    missing.DropMissing.apply(missing.DropMissing.Params(), df)
+    missing.FilterMissing.apply(missing.FilterMissing.Params(), df)
+    rows.Sample.apply(rows.Sample.Params(n=5), df)
+    assert len(calls) == 4
+
+
+def test_take_few_on_chunked_arrow_columns() -> None:
+    whole = _arrow_frame()
+    parts = [whole.iloc[a:b] for a, b in ((0, 7), (7, 8), (8, 20), (20, 40))]
+    df = pd.concat(parts, ignore_index=True)
+    df["u"] = pd.Series(["a", None] * (len(df) // 2), dtype="str")  # NaN-semantics strings
+    df.attrs["source"] = "test"
+    assert df["s"].array._pa_array.num_chunks == len(parts)
+    rng = np.random.default_rng(3)
+    for positions in (
+        [],
+        [0],
+        [39, 0, 8, 7, 39, 20],  # unordered, repeated, chunk borders
+        rng.permutation(len(df))[:15],
+        np.arange(len(df)),
+    ):
+        result = frames.take_few(df, positions)
+        _same(result, df.take(positions))
+        assert result.attrs == {"source": "test"}
+    numpy = _numpy_frame()
+    _same(frames.take_few(numpy, [3, 1]), numpy.take([3, 1]))
