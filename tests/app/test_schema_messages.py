@@ -335,3 +335,29 @@ def test_qt_translator_follows_language(app) -> None:
     finally:
         application.set_language(app, None)
     assert application._qt_translator is None
+
+
+def test_profile_waits_while_the_columns_tab_is_hidden(qtbot, app, fake, monkeypatch) -> None:
+    """Behind the Parameters tab no column scan runs (Qt keeps hidden tabs `isVisible()`)."""
+    window = MainWindow(app, modules=("datacook.app.docks.params", "datacook.app.docks.schema"))
+    qtbot.addWidget(window)
+    window.show()
+    widget = window.widgets["schema"]
+    assert isinstance(widget, schema.SchemaWidget)
+    scans: list[int] = []
+    describe = schema._describe
+
+    def counting(source, position):
+        scans.append(position)
+        return describe(source, position)
+
+    monkeypatch.setattr(schema, "_describe", counting)
+    app.state.current = _root(app, fake)
+    app.state.column = "a"
+    drain(app)
+    qtbot.wait(50)
+    drain(app)
+    assert scans == []
+    window.docks["schema"].raise_()  # the user opens the Columns tab
+    _wait_drained(qtbot, app, lambda: widget.profile.value_labels["Rows"].text() == "4")
+    assert scans == [0]

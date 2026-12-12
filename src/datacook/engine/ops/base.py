@@ -72,6 +72,19 @@ class Op:
     def apply(cls, params: Any, *inputs: Frame) -> Frame:
         raise NotImplementedError
 
+    @classmethod
+    def apply_head(cls, params: Any, n: int, *inputs: Frame) -> Frame | None:
+        """The first `n` rows of `apply(params, *inputs)` without computing the rest, or None.
+
+        For previews (`Session.evaluate(..., head=n)`), which show only the first rows. An
+        implementation must be exact: the same values, dtypes, columns and index labels as
+        `apply(...).head(n)`, and it may only skip work that cannot fail (an op that raises
+        on a row after the head must raise here too, or return None). None (the default):
+        the full op runs and its head is shown. The result is a head only: it is never a
+        node's frame.
+        """
+        return None
+
     # --- code ------------------------------------------------------------------------
     @classmethod
     def to_code(cls, params: Any, inputs: Sequence[str], output: str) -> str:

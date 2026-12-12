@@ -15,13 +15,15 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field
 
-from datacook.engine import categories
+from datacook.engine import categories, frames
 from datacook.engine.ops import base, series
 from datacook.i18n import N_, _
 
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+    import pandas as pd
 
     from datacook.engine.frames import Frame
 
@@ -193,6 +195,39 @@ class DropMissing(base.CallOp):
         )
         ignore_index: bool = Field(False, title=N_("Reset index"))
 
+    @classmethod
+    def _mask(cls, params: Params, frame: Frame) -> pd.Series | None:
+        """The rows `dropna` keeps (`notna` over the subset, all / any); None: pandas does it."""
+        subset = params.subset
+        if frame.columns.has_duplicates or (
+            subset is not None and not set(subset) <= set(frame.columns)
+        ):
+            return None  # pandas' own label handling / KeyError
+        part = frame if subset is None else frame[subset]
+        valid = part.notna()
+        return valid.all(axis=1) if params.how == "any" else valid.any(axis=1)
+
+    @classmethod
+    def apply(cls, params: Params, *inputs: Frame) -> Frame:
+        """`df.dropna(...)`; a large frame's rows are selected in parallel."""
+        frame = inputs[0]
+        mask = cls._mask(params, frame)
+        result = None if mask is None else frames.mask_rows(frame, mask)
+        if result is None:
+            return super().apply(params, *inputs)
+        if params.ignore_index:
+            result.index = range(len(result))
+        return result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        frame = inputs[0]
+        mask = cls._mask(params, frame)
+        result = None if mask is None else frames.mask_head(frame, mask, n)
+        if result is not None and params.ignore_index:
+            result.index = range(len(result))
+        return result
+
 
 class DropMissingColumns(base.CallOp):
     id = "drop_missing_columns"
@@ -233,10 +268,21 @@ class FilterMissing(base.Op):
         columns: list[str] | None = _subset()
 
     @classmethod
+    def _mask(cls, params: Params, frame: Frame) -> pd.Series:
+        part = frame if params.columns is None else frame[params.columns]
+        return getattr(part.isna(), params.how)(axis=1)
+
+    @classmethod
     def apply(cls, params: Params, *inputs: Frame) -> Frame:
         frame = inputs[0]
-        part = frame if params.columns is None else frame[params.columns]
-        return frame[getattr(part.isna(), params.how)(axis=1)]
+        mask = cls._mask(params, frame)
+        result = frames.mask_rows(frame, mask)
+        return frame[mask] if result is None else result
+
+    @classmethod
+    def apply_head(cls, params: Params, n: int, *inputs: Frame) -> Frame | None:
+        frame = inputs[0]
+        return frames.mask_head(frame, cls._mask(params, frame), n)
 
     @classmethod
     def to_code(cls, params: Params, inputs: Sequence[str], output: str) -> str:

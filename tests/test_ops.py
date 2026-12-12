@@ -365,6 +365,15 @@ def test_column_fields_have_widget_hints() -> None:
     assert schema["right_on"]["input"] == 1
 
 
+def test_sample_default_seed_is_stable() -> None:
+    """The default seed (0) is passed to pandas, whose own default draws anew every time."""
+    df = pd.DataFrame({"a": range(1000)})
+    params = rows.Sample.Params(n=10)
+    first = rows.Sample.apply(params, df)
+    assert all(rows.Sample.apply(params, df).equals(first) for _ in range(5))
+    assert rows.Sample.to_code(params, ["df"], "out") == "out = df.sample(n=10, random_state=0)"
+
+
 def _agg_frame(kind: str) -> pd.DataFrame:
     if kind == "groupby":
         return pd.DataFrame({"g": ["a", "a", "b"], "v": [1, 2, 3]}).convert_dtypes(

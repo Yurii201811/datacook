@@ -282,7 +282,7 @@ class HeaderRowEditor(QtWidgets.QWidget):
 class NullableStringListEditor(StringListEditor):
     """`StringListEditor` that returns `None` when empty (no `OptionalEditor` checkbox)."""
 
-    def get_value(self) -> list[str] | None:  # ty: ignore[incompatible-method-override]
+    def get_value(self) -> list[str] | None:
         items = super().get_value()
         return items or None
 
